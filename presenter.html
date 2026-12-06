@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><title>발표자 화면 — 한 줄의 간격</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/presenter.css">
+</head>
+<body>
+<header>
+  <div class="where"><span id="act" class="mono"></span><b id="title">연결 대기 중</b><span id="pos" class="mono"></span></div>
+  <div class="clocks">
+    <div><small>전체</small><span id="tTotal" class="mono">00:00</span></div>
+    <div><small>장면</small><span id="tScene" class="mono">00:00</span></div>
+    <div><small>계획 대비</small><span id="tDelta" class="mono">±0:00</span></div>
+    <div><small>현재 시각</small><span id="tNow" class="mono">--:--</span></div>
+  </div>
+</header>
+<main>
+  <section class="cur">
+    <div class="lab">지금 <span id="curMeta" class="mono"></span></div>
+    <p id="curKo" class="ko"></p>
+    <p id="curZh" class="zh"></p>
+    <p id="curSrc" class="src mono"></p>
+  </section>
+  <aside>
+    <div class="nxt">
+      <div class="lab">다음 <span id="nxtMeta" class="mono"></span></div>
+      <p id="nxtKo" class="ko"></p>
+      <p id="nxtZh" class="zh"></p>
+    </div>
+    <div class="bar"><i id="barPlan"></i><i id="barReal"></i></div>
+    <ol id="list"></ol>
+  </aside>
+</main>
+<footer>
+  <button id="bPrev">← 이전</button>
+  <button id="bNext" class="primary">다음 →</button>
+  <button id="bBlack">화면 가리기 (B)</button>
+  <button id="bReset">타이머 초기화 (T)</button>
+  <button id="bSize">글자 크기 (+/−)</button>
+  <span id="link" class="mono">● 연결 끊김 — 본 화면에서 P 키로 다시 여세요</span>
+</footer>
+<script src="js/content.js"></script>
+<script src="js/presenter.js"></script>
+</body>
+</html>

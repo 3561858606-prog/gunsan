@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><title>발표 전 점검 — 한 줄의 간격</title>
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+:root{--bg:#0C141A;--fg:#ECE7DC;--mute:#8D99A3;--rule:rgba(236,231,220,.14);--ok:#63AEC2;--warn:#E2A93B;--bad:#E4572E}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:'Pretendard',system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:56px 72px;min-height:100vh}
+h1{font:600 46px/1.2 'Hahmlet',serif;letter-spacing:-.03em}
+.sub{color:var(--mute);margin-top:10px;font-size:17px}
+.mono{font-family:'Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+table{width:100%;max-width:1100px;border-collapse:collapse;margin-top:36px}
+td{padding:16px 10px;border-top:1px solid var(--rule);vertical-align:top;font-size:18px}
+td:first-child{width:220px;font-weight:600}
+td:nth-child(2){width:110px}
+td:last-child{color:#B8C0C6}
+.st{font:600 13px/1 'Plex Mono',monospace;letter-spacing:.08em;padding:6px 10px;border-radius:4px;display:inline-block}
+.ok{background:rgba(99,174,194,.16);color:var(--ok)} .warn{background:rgba(226,169,59,.16);color:var(--warn)} .bad{background:rgba(228,87,46,.18);color:var(--bad)} .run{color:var(--mute)}
+.rec{margin-top:36px;max-width:1100px;padding:26px 30px;border:1px solid var(--rule);border-radius:10px;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.rec b{font:600 30px/1.2 'Hahmlet',serif}
+button{font:600 17px/1 'Pretendard',sans-serif;color:#15181B;background:#E2A93B;border:0;border-radius:8px;padding:16px 26px;cursor:pointer}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--rule)}
+.fontrow span{display:inline-block;margin-right:28px}
+#spin{position:fixed;right:40px;bottom:40px;width:70px;height:70px;border-radius:50%;border:2px solid var(--rule);border-top-color:#E2A93B}
+.keys{margin-top:40px;max-width:1100px;color:var(--mute);font-size:15px;line-height:1.9}
+.keys b{color:var(--fg);font-family:'Plex Mono',monospace;font-weight:500;padding:0 6px;border:1px solid var(--rule);border-radius:4px;margin-right:4px}
+</style>
+</head>
+<body>
+<h1>발표 전 점검</h1>
+<p class="sub">이 페이지는 인터넷 없이 동작합니다. 발표할 컴퓨터·프로젝터에 연결한 상태에서 열어 두고 10초 정도 기다리세요. · 演示前自检：连接投影后打开，等待约10秒。</p>
+<table id="t"></table>
+<div class="rec"><div><div class="mono" style="color:var(--mute);font-size:13px;letter-spacing:.1em">권장 화질 · 推荐画质</div><b id="rec">측정 중…</b></div>
+  <button id="go" disabled>이 화질로 발표 시작</button>
+  <button class="ghost" data-q="high">고화질</button><button class="ghost" data-q="balanced">균형</button><button class="ghost" data-q="safe">안전</button>
+</div>
+<div class="keys">
+  <b>→ Space</b>다음 &nbsp; <b>←</b>이전 &nbsp; <b>1–9</b>장 이동 &nbsp; <b>0</b>질의응답 자료 &nbsp; <b>G</b>전체 보기 &nbsp; <b>B</b>화면 가리기 &nbsp; <b>P</b>발표자 화면 &nbsp; <b>F</b>전체 화면 &nbsp; <b>Q</b>화질 전환 &nbsp; <b>R</b>이어서 하기 &nbsp; <b>Home/End</b>처음/끝
+</div>
+<div id="spin"></div>
+<video id="v" muted playsinline preload="auto" style="position:fixed;width:2px;height:2px;opacity:0;left:0;top:0"></video>
+<canvas id="c" width="64" height="64" style="display:none"></canvas>
+<script src="js/manifest.js"></script>
+<script src="js/selftest.js"></script>
+</body>
+</html>
