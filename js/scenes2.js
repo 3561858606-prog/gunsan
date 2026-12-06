@@ -131,6 +131,7 @@
       U.develop(tl, crop, '-=0.3', 1.1); R.in(tl, [B, facts.children, three, bsrc], '-=0.8', { stagger: 0.1 }); tl.set(facts, { autoAlpha: 1 }, '<'); tl.mark();
       R.out(tl, [crop, B, facts, three, bsrc, k]); R.in(tl, row, '+=0.2');
       tl.fromTo(row.querySelector('.stamp'), { autoAlpha: 0, scale: 2.2 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'power4.in' }, '+=0.2');
+      tl.call(U.sfx('stamp'), null, '>-0.02');
       R.words(tl, head, '+=0.2'); R.in(tl, sub, '-=0.4'); tl.mark();
       gsap.set(head.querySelectorAll('.wi'), { yPercent: 112 });
     },

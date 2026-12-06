@@ -24,7 +24,9 @@
       el.appendChild(q);
       gsap.set([...steps, q], { autoAlpha: 0 });
       R.in(tl, list.children, 0.2, { stagger: 0.09 }); tl.mark();
-      tl.to(list, { opacity: 0.4, duration: 0.6 }); R.in(tl, q, '<'); R.in(tl, steps, '<+=0.6', { stagger: 0.35 }); tl.mark();
+      tl.to(list, { opacity: 0.4, duration: 0.6 }); R.in(tl, q, '<'); R.in(tl, steps, '<+=0.6', { stagger: 0.35 });
+      { const s0 = tl.recent().startTime(); steps.forEach((_, i) => tl.call(U.sfx('step', { i, muted: i === steps.length - 1 }), null, s0 + i * 0.35 + 0.08)); }
+      tl.mark();
     },
   };
 
@@ -95,7 +97,7 @@
       gsap.set([ph, team, qr, d1, d2, s], { autoAlpha: 0 }); gsap.set(thanks.querySelectorAll('.wi'), { yPercent: 112 });
       tl.fromTo(map.querySelectorAll('.pv'), { opacity: 0 }, { opacity: 1, duration: 1, stagger: 0.02 }, 0.1);
       R.in(tl, d1, 0.6); R.in(tl, d2, 2.6); R.words(tl, t, 1.2); R.in(tl, s, 2.0); tl.mark();
-      tl.to([map, d1, d2, t, s], { autoAlpha: 0, duration: 0.8 }); U.develop(tl, ph, '-=0.2', 1.8); R.words(tl, thanks, '-=1.2', { duration: 1.3 }); R.in(tl, [team, qr], '-=0.5', { stagger: 0.2 }); tl.mark();
+      tl.to([map, d1, d2, t, s], { autoAlpha: 0, duration: 0.8 }); U.develop(tl, ph, '-=0.2', 1.8); R.words(tl, thanks, '-=1.2', { duration: 1.3 }); tl.call(U.sfx('bloom'), null, tl.recent().startTime()); R.in(tl, [team, qr], '-=0.5', { stagger: 0.2 }); tl.mark();
     },
   };
 

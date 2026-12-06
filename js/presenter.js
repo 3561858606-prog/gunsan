@@ -1,5 +1,5 @@
 /* presenter.js — speaker view. Talks to the main window via postMessage (works over file://).
-   Receives {type:'state', id, i, beat}; sends {type:'hello'} and {type:'cmd', cmd:'next'|'prev'|'go'|'black'}. */
+   Receives {type:'state', id, i, beat}; sends {type:'hello'} and {type:'cmd', cmd:'next'|'prev'|'go'|'black'|'sound'}. */
 (function () {
   'use strict';
   const S = window.SCRIPT || [];
@@ -75,6 +75,7 @@
     if (m.id !== curId) { sceneT0 = Date.now(); curId = m.id; }
     if (!t0 && m.id !== 'SB') { t0 = Date.now(); persist(); }
     st = m; render();
+    if (typeof m.snd === 'boolean') $('bSound').textContent = m.snd ? '소리 켬 (M)' : '소리 끔 (M)';
   });
   // keep the link alive (the main window answers every hello with its state)
   const hello = () => send({ type: 'hello' });
@@ -83,6 +84,7 @@
   $('bNext').onclick = () => cmd('next');
   $('bPrev').onclick = () => cmd('prev');
   $('bBlack').onclick = () => cmd('black');
+  $('bSound').onclick = () => cmd('sound');
   $('bReset').onclick = () => { t0 = st.id !== 'SB' ? Date.now() : null; sceneT0 = Date.now(); persist(); tick(); };
   let fs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1;
   const size = d => { fs = Math.max(0.7, Math.min(1.6, fs + d)); document.documentElement.style.setProperty('--fs', fs); persist(); };
@@ -92,6 +94,7 @@
     if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); cmd('next'); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); cmd('prev'); }
     else if (k === 'b' || k === 'B' || k === '.') cmd('black');
+    else if (k === 'm' || k === 'M') cmd('sound');
     else if (k === 't' || k === 'T') $('bReset').click();
     else if (k === '+' || k === '=') size(0.1);
     else if (k === '-') size(-0.1);

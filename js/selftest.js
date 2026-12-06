@@ -9,7 +9,7 @@
     T.appendChild(tr);
     return (st, msg) => { const s = tr.children[1].firstChild; s.className = 'st ' + st; s.textContent = { ok: '정상', warn: '주의', bad: '문제', run: '확인 중' }[st]; tr.children[2].innerHTML = msg; };
   };
-  const rFont = row('글꼴'), rFiles = row('이미지·자료 파일'), rVideo = row('시연 영상'), rGL = row('WebGL (점 19,035개)'), rScreen = row('화면 해상도'), rFps = row('애니메이션 속도'), rStore = row('저장 공간');
+  const rFont = row('글꼴'), rFiles = row('이미지·자료 파일'), rVideo = row('시연 영상'), rGL = row('WebGL (점 19,035개)'), rScreen = row('화면 해상도'), rFps = row('애니메이션 속도'), rStore = row('저장 공간'), rSound = row('소리');
   const res = {};
 
   // 1 fonts
@@ -88,6 +88,15 @@
 
   // 7 storage (resume position / quality)
   (() => { let ok = false; try { localStorage.setItem('gcp-gunsan-live:t', '1'); ok = localStorage.getItem('gcp-gunsan-live:t') === '1'; localStorage.removeItem('gcp-gunsan-live:t'); } catch (e) { /* */ } rStore(ok ? 'ok' : 'warn', ok ? '위치 저장·이어서 하기(R) 가능' : '저장 불가 — 발표는 되지만 이어서 하기(R)는 동작하지 않음'); })();
+
+  // 8 sound: synthesized in the browser (no files). Needs one click before the browser lets it play.
+  (() => {
+    if (!window.Sound || !(window.AudioContext || window.webkitAudioContext)) { rSound('warn', '이 브라우저는 소리를 낼 수 없음 — 발표는 소리 없이 정상 진행'); return; }
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = '소리 듣기'; b.style.cssText = 'padding:8px 14px;font-size:14px;margin-left:12px';
+    rSound('ok', '파일 없이 브라우저에서 합성 · ' + (Sound.on ? '켜짐' : '꺼짐 (발표 화면에서 M 키)') + ' · 스피커 확인 →');
+    T.lastChild.children[2].appendChild(b);
+    b.onclick = () => { Sound.unlock(); setTimeout(() => { [['tick', 0], ['whoosh', 0.35], ['stamp', 1.3], ['chime', 1.9]].forEach(([n, d]) => setTimeout(() => Sound.cue(n), d * 1000)); }, 120); };
+  })();
 
   let rec = 'high';
   function recommend() {

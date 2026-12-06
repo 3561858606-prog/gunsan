@@ -65,6 +65,10 @@
   const fmt = n => Math.round(n).toLocaleString('en-US');
   const img = (src, attrs) => h('img', Object.assign({ src, alt: '', draggable: 'false', decoding: 'async' }, attrs || {}));
 
+  /* ---------------- sound (js/sound.js; optional) ---------------- */
+  const snd = (n, o) => { if (window.Sound) Sound.cue(n, o); };
+  const sndTl = (n, o) => { if (window.Sound) Sound.tl(n, o); };
+
   /* ---------------- timeline reveal helpers ---------------- */
   const R = {
     words(tl, el, pos, o) {
@@ -80,13 +84,15 @@
     out(tl, els, pos, o) { tl.to(els, Object.assign({ autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, o || {}), pos); return tl; },
     count(tl, el, from, to, pos, dur, f) {
       const o = { v: from }; f = f || fmt; el.textContent = f(from);
-      tl.fromTo(o, { v: from }, { v: to, duration: dur || 1.4, ease: 'expo.out', onUpdate: () => { el.textContent = f(o.v); } }, pos);
+      let shown = el.textContent;
+      tl.fromTo(o, { v: from }, { v: to, duration: dur || 1.4, ease: 'expo.out', onUpdate: () => { const s = f(o.v); if (s !== shown) { shown = s; sndTl('count', { p: (o.v - from) / ((to - from) || 1) }); } el.textContent = s; } }, pos);
       return tl;
     },
     /** step through discrete strings (IME typing, ticking labels) — seek-safe */
     seq(tl, el, list, pos, dur, ease) {
       const o = { i: 0 }; el.textContent = list[0];
-      tl.fromTo(o, { i: 0 }, { i: list.length - 1, duration: dur, ease: ease || 'none', onUpdate: () => { el.textContent = list[Math.round(o.i)]; } }, pos);
+      let at = 0;
+      tl.fromTo(o, { i: 0 }, { i: list.length - 1, duration: dur, ease: ease || 'none', onUpdate: () => { const j = Math.round(o.i); if (j !== at) { if (j > at) sndTl('key'); at = j; } el.textContent = list[j]; } }, pos);
       return tl;
     },
     draw(tl, path, pos, o) {
@@ -171,6 +177,7 @@
         cur = target; render(); el.style.strokeDasharray = 'none'; Object.assign(el.style, { stroke: look.stroke, strokeWidth: look.strokeWidth, opacity: o }); opac = o; return;
       }
       if (spec.draw || opac < 0.05) {
+        if (D.dir > 0) snd('pen', { dur });
         cur = target; render();
         let L = 0; for (let i = 1; i < cur.length; i++) L += Math.hypot(cur[i][0] - cur[i - 1][0], cur[i][1] - cur[i - 1][1]);
         L = Math.max(L, 1);
@@ -263,6 +270,7 @@
   }
   function labelTime(sc, k) { return sc.tl.labels['b' + k] != null ? sc.tl.labels['b' + k] : sc.tl.duration(); }
   function applyBeat(sc, k, instant, dir) {
+    D.dir = instant ? 0 : dir;
     const th = resolve(sc.theme, k); if (th && th !== G.curTheme) theme(th, instant);
     const lb = !!resolve(sc.lb, k); if (lb !== G.curLB) { letterbox(lb, instant); G.curLB = lb; }
     const ln = resolve(sc.line, k); if (ln !== undefined && (ln !== D.lastLine || instant)) { Line.to(typeof ln === 'function' ? ln() : ln, instant); D.lastLine = ln; }
@@ -276,14 +284,14 @@
     Presenter.send();
   }
   function playTo(sc, k) {
-    if (D.tw) { D.tw.kill(); D.tw = null; }
+    if (D.tw) { D.tw.kill(); D.tw = null; } D.live = false;
     const from = sc.tl.time(), to = labelTime(sc, k);
     if (to > from + 0.001) {
-      D.tw = sc.tl.tweenFromTo(from, to, { ease: 'none', onComplete: () => { D.tw = null; } });
+      D.tw = sc.tl.tweenFromTo(from, to, { ease: 'none', onStart: () => { D.live = true; }, onComplete: () => { D.tw = null; D.live = false; } });
     } else sc.tl.seek(to, false);
   }
   function finishMotion() {
-    let did = false;
+    let did = false; D.ffwd = true;
     if (D.busy && D.busy.progress() < 1) { D.busy.progress(1); D.busy = null; }
     if (D.tw && D.tw.progress() < 1) { D.tw.progress(1); D.tw = null; did = true; }
     if (did) {
@@ -291,6 +299,7 @@
       gsap.getTweensOf([D.sc.el, $('#backdrop'), $('#glow'), ...document.querySelectorAll('.lb')]).forEach(t => t.progress(1));
       if (window.World) World.set(resolve(D.sc.world, D.beat) || { layout: 'off' }, true);
     }
+    D.ffwd = false; D.live = false;
     return did;
   }
   function go(i, beat, opts) {
@@ -299,8 +308,9 @@
     const prev = D.sc, sc = D.list[i];
     build(sc);
     const k = beat === 'last' ? sc.beats.length - 1 : Math.max(0, Math.min(sc.beats.length - 1, beat || 0));
-    if (D.tw) { D.tw.kill(); D.tw = null; }
+    if (D.tw) { D.tw.kill(); D.tw = null; } D.live = false;
     if (D.busy) { D.busy.progress(1); D.busy = null; }
+    if (prev && prev !== sc && !opts.instant) snd('whoosh', opts.back ? { back: true, level: 0.6, dur: 0.8 } : { dur: (sc.xfade != null ? sc.xfade : 0.75) + 0.45 });
     if (prev && prev !== sc) {
       try { prev.leave && prev.leave.call(prev); } catch (e) { console.error(e); }
       const pel = prev.el, ptl = prev.tl;
@@ -319,7 +329,7 @@
       const delay = sc.xdelay != null ? sc.xdelay : 0.25;
       sc.tl.seek(0, true);
       const t0 = labelTime(sc, 0);
-      if (t0 > 0) D.tw = sc.tl.tweenFromTo(0, t0, { delay, ease: 'none', onComplete: () => { D.tw = null; } });
+      if (t0 > 0) D.tw = sc.tl.tweenFromTo(0, t0, { delay, ease: 'none', onStart: () => { D.live = true; }, onComplete: () => { D.tw = null; D.live = false; } });
     }
     applyBeat(sc, k, !!opts.instant, opts.back ? -1 : 1);
   }
@@ -327,14 +337,14 @@
     if (Overlay.anyOpen()) return;
     if (finishMotion()) return;
     const sc = D.sc;
-    if (D.beat < sc.beats.length - 1) { D.beat++; playTo(sc, D.beat); applyBeat(sc, D.beat, false, 1); }
+    if (D.beat < sc.beats.length - 1) { D.beat++; snd('tick'); playTo(sc, D.beat); applyBeat(sc, D.beat, false, 1); }
     else if (D.i < D.list.length - 1 && !sc.terminal) go(D.i + 1, 0);
   }
   function prev() {
     if (Overlay.anyOpen()) return;
     finishMotion();
     const sc = D.sc;
-    if (D.beat > 0) { D.beat--; if (D.tw) D.tw.kill(); sc.tl.seek(labelTime(sc, D.beat), false); applyBeat(sc, D.beat, false, -1); }
+    if (D.beat > 0) { D.beat--; if (D.tw) { D.tw.kill(); D.tw = null; } D.live = false; snd('tick', { pitch: 0.78, level: 0.5 }); sc.tl.seek(labelTime(sc, D.beat), false); applyBeat(sc, D.beat, false, -1); }
     else if (D.i > 0) go(D.i - 1, 'last', { back: true });
   }
   G.go = go; G.next = next; G.prev = prev;
@@ -370,7 +380,7 @@
     },
     send() {
       if (!this.win || this.win.closed) return;
-      try { this.win.postMessage({ type: 'state', id: D.sc.id, i: D.i, beat: D.beat, theme: G.curTheme, t: Date.now() }, location.protocol === 'file:' ? '*' : location.origin); } catch (e) { /* closed */ }
+      try { this.win.postMessage({ type: 'state', id: D.sc.id, i: D.i, beat: D.beat, theme: G.curTheme, snd: !!(window.Sound && Sound.on), t: Date.now() }, location.protocol === 'file:' ? '*' : location.origin); } catch (e) { /* closed */ }
     },
   };
   window.addEventListener('message', e => {
@@ -381,6 +391,7 @@
       if (m.cmd === 'next') next(); else if (m.cmd === 'prev') prev();
       else if (m.cmd === 'go') go(m.i, m.beat || 0, { instant: true });
       else if (m.cmd === 'black') Overlay.toggle('black');
+      else if (m.cmd === 'sound' && window.Sound) { toast(Sound.toggle() ? '소리 켬 · M' : '소리 끔 · M'); Presenter.send(); }
     }
   });
   G.Presenter = Presenter;
@@ -390,6 +401,7 @@
     anyOpen() { return !!document.querySelector('.ov.on:not(#black)'); },
     toggle(id, on) {
       const el = $('#' + id); const v = on == null ? !el.classList.contains('on') : on;
+      if (v !== el.classList.contains('on')) snd(id === 'black' ? 'dim' : 'tap', { down: v });
       el.classList.toggle('on', v);
       if (id === 'overview' && v) buildOverview();
       return v;
@@ -411,7 +423,7 @@
     ov.appendChild(h('div.keys', { html: [
       ['→ / Space / PageDown', '다음'], ['← / PageUp', '이전'], ['1 – 9', '장 이동'], ['0', '질의응답 자료실'],
       ['G', '장면 목록'], ['B / .', '화면 끄기'], ['S', '출처 표시 켜기/끄기'], ['P', '발표자 화면'],
-      ['Q', '화질 (높음/보통/안전)'], ['F', '전체 화면'], ['R', '마지막 위치에서 이어 하기'], ['Home', '처음으로'],
+      ['Q', '화질 (높음/보통/안전)'], ['M', '소리 켬 / 끔'], ['F', '전체 화면'], ['R', '마지막 위치에서 이어 하기'], ['Home', '처음으로'],
     ].map(([k, v]) => '<b>' + k + '</b>' + v).join('<br>') }));
   }
   const Viewer = {
@@ -463,6 +475,7 @@
       case 'g': case 'G': Overlay.toggle('overview'); break;
       case 's': case 'S': document.body.classList.toggle('hide-src'); toast(document.body.classList.contains('hide-src') ? '출처 숨김' : '출처 표시'); break;
       case 'p': case 'P': Presenter.open(); break;
+      case 'm': case 'M': if (window.Sound) toast(Sound.toggle() ? '소리 켬 · M' : '소리 끔 · M'); Presenter.send(); break;
       case 'q': case 'Q': setQuality(QS[(QS.indexOf(G.q) + 1) % 3]); break;
       case 'f': case 'F': if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); break;
       case 'Escape': Overlay.closeAll(); break;
@@ -505,6 +518,7 @@
     setQuality(q, true);
     addEventListener('keydown', onKey);
     addEventListener('mousemove', poke);
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.hit,.btn')) snd('tap'); }, true);
     $('#hudSrc').addEventListener('click', e => { const p = e.currentTarget.dataset.page; if (p) Viewer.openPage(p); });
     $('#viewer').addEventListener('click', () => Overlay.toggle('viewer', false));
     $('#black').addEventListener('click', () => Overlay.toggle('black', false));

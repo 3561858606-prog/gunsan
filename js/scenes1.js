@@ -12,6 +12,8 @@
   U.head = (cls, x, y, w, text, st) => at('div.' + cls, x, y, w, { html: words(text), style: st || {} });
   U.src = (x, y, w, text, cls) => at('div.src' + (cls ? '.' + cls : ''), x, y, w, { text });
   U.tag = (cls, text) => h('span.tag.' + cls, text);
+  /** timeline sound cue (js/sound.js): plays only while the deck is playing forward */
+  U.sfx = (n, o) => () => { if (window.Sound) Sound.tl(n, o); };
   U.chips = m => h('div.chips', h('span.chip.qr' + (m & 1 ? '.on' : ''), '모바일'), h('span.chip.card' + (m & 2 ? '.on' : ''), '카드'), h('span.chip.paper' + (m & 4 ? '.on' : ''), '지류'));
   U.photo = (x, y, w, hh, src, pos, cls) => at('div.photo.tone' + (cls ? '.' + cls : ''), x, y, w, { style: { height: hh } }, img(src, { style: 'object-position:' + (pos || '50% 50%') }));
   U.develop = (tl, el, pos, d) => tl.fromTo(el, { filter: 'brightness(2.4) contrast(.5) saturate(0) blur(8px)', autoAlpha: 0 }, { filter: 'brightness(1) contrast(1) saturate(1) blur(0px)', autoAlpha: 1, duration: d || 1.6, ease: 'power2.out' }, pos);
@@ -125,6 +127,7 @@
       tl.set([date, dateSub], { autoAlpha: 1 });
       tl.from(date, { x: -40, duration: 0.6, ease: 'expo.out' });
       tl.fromTo(stamp, { autoAlpha: 0, scale: 2.4, rotate: -16 }, { autoAlpha: 1, scale: 1, rotate: -7, duration: 0.42, ease: 'power4.in' }, '+=0.25');
+      tl.call(U.sfx('stamp'), null, '>-0.02');
       tl.fromTo(row, { x: 0 }, { x: 6, duration: 0.05, repeat: 3, yoyo: true }, '>');
       tl.mark();
       // b3: three weeks later — the list still has it
@@ -142,6 +145,7 @@
     key(k) {
       if (G.D.beat !== 0 || (k !== 'o' && k !== 'x')) return false;
       this.vote = k;
+      if (window.Sound) Sound.cue('chime', { notes: k === 'o' ? [880, 1174.66] : [739.99, 587.33] });
       gsap.to(this.vO, { opacity: k === 'o' ? 1 : 0.25, duration: 0.3 });
       gsap.to(this.vX, { opacity: k === 'x' ? 1 : 0.25, duration: 0.3 });
       (k === 'o' ? this.vO : this.vX).firstChild.style.color = GINKGO;

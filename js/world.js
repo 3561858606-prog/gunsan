@@ -207,7 +207,7 @@
         if (!instant && layout === 'off' && spec.from && L[spec.from]) {
           pos.set(L[spec.from]); from.set(L[spec.from]); to = target; tDur = spec.dur || 2.6; tSpread = spec.spread != null ? spec.spread : 0.9;
           for (let i = 0; i < N; i++) delay[i] = Math.min(1, Math.max(0, (target[i * 2] - 140) / 1660 * 0.8 + jitter[i * 2 + 1] * 0.2));
-          tStart = performance.now() / 1000 + 0.15; moving = true;
+          tStart = performance.now() / 1000 + 0.15; moving = true; if (window.Sound && G.D.dir > 0) Sound.cue('shimmer', { dur: tDur });
         } else if (instant || layout === 'off') {
           from.set(target); pos.set(target); to = target; moving = false;
           if (instant) { gAlpha = gAlphaT; alpha.set(alphaT); }
@@ -215,7 +215,7 @@
           from.set(pos); to = target; tDur = spec.dur || 2.6; tSpread = spec.spread != null ? spec.spread : 0.9;
           // stagger: sweep left→right so the flow reads as one gesture
           for (let i = 0; i < N; i++) delay[i] = Math.min(1, Math.max(0, (target[i * 2] - 140) / 1660 * 0.8 + jitter[i * 2 + 1] * 0.2));
-          tStart = performance.now() / 1000; moving = true;
+          tStart = performance.now() / 1000; moving = true; if (window.Sound && G.D.dir > 0) Sound.cue('shimmer', { dur: tDur });
         }
         layout = lay;
       }
@@ -234,6 +234,7 @@
     for (let i = 0; i < 520; i++) drops.push({ x: Math.random() * 2100 - 90, y: Math.random() * H, l: 14 + Math.random() * 26, v: 900 + Math.random() * 700, a: 0.08 + Math.random() * 0.22 });
     const PAL = [[236, 231, 220], [228, 87, 46], [226, 169, 59], [99, 174, 194], [255, 214, 170]];
     function burst() {
+      if (window.Sound && G.D.sc && G.D.sc.el && G.D.sc.el.style.visibility !== 'hidden') Sound.cue('boom', { level: 0.6 + Math.random() * 0.4 });
       const cx = 260 + Math.random() * 1400, cy = 170 + Math.random() * 300, colr = PAL[(Math.random() * PAL.length) | 0], n = 90;
       const sp = 260 + Math.random() * 180;
       for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + Math.random() * 0.08, s = sp * (0.6 + Math.random() * 0.45); parts.push({ x: cx, y: cy, px: cx, py: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, d: 0.42 + Math.random() * 0.35, c: colr }); }
@@ -270,7 +271,7 @@
     return {
       init(cv) { c = cv; x = c.getContext('2d'); },
       set(spec, instant) {
-        rainT = spec.rain || 0; if (instant) rain = rainT;
+        rainT = spec.rain || 0; if (instant) rain = rainT; if (window.Sound) Sound.ambience('rain', rainT, instant);
         fw = !!spec.fw; if (fw && !parts.length) nextBurst = 0;
         if (!raf2 && (rainT > 0 || fw || rain > 0.01)) raf2 = requestAnimationFrame(loop);
       },
