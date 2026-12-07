@@ -14,9 +14,9 @@
     build(el, tl) {
       U.kicker(el, 'Ⅳ', '성찰 — 무엇을 남겼나');
       const list = at('div', 96, 190, 760, { style: { color: PAPER } });
-      const items = [['시장 인터뷰', '상인·주민 10명 + 청년 2명'], ['상품권 결제', '10만 원 구매 · 가맹점 3곳'], ['카드뉴스', '6건 (보고서 기준)'], ['검색 사이트', '정리된 가맹점 정보 19,035건'], ['사용자 인터뷰', '10명'], ['‘정보가 달라요’', '오류 제보 기능'], ['시민제안', '3건']];
+      const items = [['시장 인터뷰', '상인·주민 10명 + 청년 2명'], ['상품권 결제', '10만 원 구매 · 가맹점 3곳'], ['카드뉴스', '6건 (보고서 기준)'], ['검색 사이트', '정리된 가맹점 정보 19,035건'], ['사용자 인터뷰', '10명'], ['‘정보가 달라요’', '오류 제보 기능'], ['시민제안', '3건'], ['새 주소 공개', '검색 최적화 · Google 수록 신청 (대기)']];
       list.appendChild(h('div.lab', { text: '만든 것', style: { marginBottom: 14 } }));
-      items.forEach(([a, b]) => list.appendChild(h('div', { style: { display: 'grid', gridTemplateColumns: '44px 260px 1fr', alignItems: 'center', minHeight: 82, borderTop: '1px solid rgba(236,231,220,.2)' } }, h('span', { text: '✓', style: { color: TEALL, font: '700 26px/1 var(--sans)' } }), h('span', { text: a, style: { font: '600 29px/1.3 var(--sans)' } }), h('span', { text: b, style: { font: '400 24px/1.35 var(--sans)', color: '#C9CDD0' } }))));
+      items.forEach(([a, b]) => list.appendChild(h('div', { style: { display: 'grid', gridTemplateColumns: '44px 260px 1fr', alignItems: 'center', minHeight: 76, borderTop: '1px solid rgba(236,231,220,.2)' } }, h('span', { text: '✓', style: { color: TEALL, font: '700 26px/1 var(--sans)' } }), h('span', { text: a, style: { font: '600 29px/1.3 var(--sans)' } }), h('span', { text: b, style: { font: '400 24px/1.35 var(--sans)', color: '#C9CDD0' } }))));
       el.appendChild(list);
       const lv = [['산출물', '있음', 'done'], ['이용자 반응', '10명 · 정성', 'done'], ['제도 제안', '제출 (보고서 기재)', 'rep'], ['공공기관 결정', '확인 중', 'wait'], ['장기 효과', '측정하지 못함', 'none']];
       const steps = lv.map((l, i) => { const s = ST[i]; const e = at('div', s.x + 12, s.y - 104, 176, { style: { color: PAPER } }, h('div', { text: l[0], style: { font: '600 25px/1.25 var(--sans)', letterSpacing: '-.02em', wordBreak: 'keep-all' } }), h('div', { style: { marginTop: 12 } }, U.tag(l[2], l[1]))); e.querySelector('.tag').style.cssText += ';font-size:16px;height:34px;padding:0 10px;white-space:normal'; el.appendChild(e); return e; });
@@ -67,7 +67,7 @@
     theme: 'dawn', line: 'hide',
     build(el, tl) {
       U.kicker(el, 'Ⅳ', '성찰 — 후속 활동');
-      const F = [['가맹점 정보 갱신', '웹사이트 자료를 주기적으로 다시 모으고, 사용 불가 매장 제보를 받는다'], ['SNS 운영 지속', '답사 후기 · 사용법 · 주민 인터뷰를 이어 올리고 반응을 분석한다'], ['머무는 방문 제안', '축제와 연계한 1박 일정, 군산 살아보기 프로그램을 수도권 청년에게 알린다'], ['시민제안 후속 확인', '제안에 대한 답변을 확인하고, 필요하면 보완해 다시 제안한다']];
+      const F = [['가맹점 정보 갱신', '웹사이트 자료를 주기적으로 다시 모으고, 사용 불가 매장 제보를 받는다'], ['SNS · 검색으로 알리기', '답사 후기 · 사용법 · 주민 인터뷰를 이어 올리고, Google 검색 수록 여부와 반응을 확인한다'], ['머무는 방문 제안', '축제와 연계한 1박 일정, 군산 살아보기 프로그램을 수도권 청년에게 알린다'], ['시민제안 후속 확인', '제안에 대한 답변을 확인하고, 필요하면 보완해 다시 제안한다']];
       const cells = F.map(([a, b], i) => { const c = at('div', 96 + (i % 2) * 884, 220 + Math.floor(i / 2) * 330, 844, { style: { color: PAPER, borderTop: '2px solid ' + (i === 3 ? GINKGO : 'rgba(236,231,220,.5)'), paddingTop: 26 } }, h('div.big', { text: '0' + (i + 1), style: { fontSize: 44, color: GINKGO } }), h('div', { text: a, style: { font: '600 44px/1.25 var(--sans)', letterSpacing: '-.03em', marginTop: 18 } }), h('div', { text: b, style: { font: '400 28px/1.5 var(--sans)', color: '#C9CDD0', marginTop: 14, wordBreak: 'keep-all' } })); el.appendChild(c); return c; });
       R.in(tl, cells, 0.2, { stagger: 0.2 }); tl.mark();
     },
@@ -92,7 +92,7 @@
       const ph = U.photo(1000, 150, 824, 618, 'media/img/fig28.jpg', '50% 55%');
       const thanks = U.head('h-xxl', 90, 410, 900, '감사합니다', { color: PAPER, fontSize: 150 });
       const team = at('div', 100, 680, 860, { style: { color: PAPER } }, h('div', { text: '비수도권 서포터즈 · 세계와 시민 G22분반', style: { font: '600 28px/1.4 var(--sans)' } }), h('div', { text: '수도권 대학생 6명', style: { font: '400 24px/1.6 var(--sans)', color: '#C9CDD0', marginTop: 8 } }), h('div.mono', { text: 'Instagram @gunsan_sp', style: { fontSize: 22, marginTop: 22, color: GINKGO } }));
-      const qr = at('div', 1000, 800, 824, { style: { display: 'flex', alignItems: 'center', gap: 22, color: PAPER } }, img('media/qr.svg', { style: 'width:116px;height:116px;background:#fff;padding:8px;border-radius:4px' }), h('div', h('div.lab', '가맹점 찾기 사이트 (온라인)'), h('div.mono', { text: 'gunsan-giftcard.onrender.com', style: { fontSize: 22, marginTop: 8 } }), h('div.src.nolabel', { text: 'QR 코드로 가맹점 찾기 사이트 열기', style: { marginTop: 6 } })));
+      const qr = at('div', 1000, 800, 824, { style: { display: 'flex', alignItems: 'center', gap: 22, color: PAPER } }, img('media/qr.svg', { style: 'width:116px;height:116px;background:#fff;padding:8px;border-radius:4px' }), h('div', h('div.lab', '가맹점 찾기 사이트 (온라인 · 새 주소)'), h('div.mono', { text: 'gunsan-46f6e.web.app', style: { fontSize: 24, marginTop: 8, color: GINKGO } }), h('div.src.nolabel', { text: 'QR 코드로 가맹점 찾기 사이트 열기', style: { marginTop: 6 } })));
       el.append(ph, thanks, team, qr);
       gsap.set([ph, team, qr, d1, d2, s], { autoAlpha: 0 }); gsap.set(thanks.querySelectorAll('.wi'), { yPercent: 112 });
       tl.fromTo(map.querySelectorAll('.pv'), { opacity: 0 }, { opacity: 1, duration: 1, stagger: 0.02 }, 0.1);
@@ -137,9 +137,13 @@
         },
         '참고문헌 44': () => h('div', { style: { columns: 2, columnGap: 50, font: '400 18px/1.55 var(--sans)', color: '#D7D3CB' } }, DATA.refs.map(r => h('div', { style: { breakInside: 'avoid', marginBottom: 12 } }, h('span.mono', { text: r[0] + '-' + r[1] + '  ', style: { color: '#8D99A3', fontSize: 14 } }), r[3].replace(/\n/g, ' ')))),
         '사이트 화면': () => {
+          const NEW = [['N1-new', '새 주소 첫 화면 · gunsan-46f6e.web.app'], ['N3-new-search', '새 주소 · 이성당 검색 · 1곳'], ['N2-new-m', '새 주소 · 휴대폰 화면'], ['N0-old', '이전 주소 첫 화면 · gunsan-giftcard.onrender.com']];
+          const g0 = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 26 } });
+          NEW.forEach(([id, c]) => g0.appendChild(h('div.hit', { onclick: () => G.Viewer.openImg('media/ui/' + id + '.webp', c + ' · 2026. 12. 7. 접속 확인') }, img('media/ui/' + id + '.webp', { style: 'width:100%;display:block;aspect-ratio:16/9;object-fit:cover;object-position:top;background:#fff' }), h('div', { text: c, style: { font: '500 15px/1.8 var(--mono)', color: id === 'N0-old' ? '#8D99A3' : '#E2A93B' } }))));
+          const lab = t => h('div.lab', { text: t, style: { margin: '0 0 12px' } });
           const g = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16 } });
           DATA.steps.forEach(s => g.appendChild(h('div.hit', { onclick: () => G.Viewer.openImg('media/ui/' + s.id + '.webp', s.id + ' · ' + s.count + ' · 2026. 12. 6. 실측') }, img('media/ui/' + s.id + '.webp', { style: 'width:100%;display:block;aspect-ratio:16/9;object-fit:cover;object-position:top' }), h('div', { text: s.id + ' · ' + s.count, style: { font: '500 15px/1.8 var(--mono)', color: '#C9CDD0' } }))));
-          return g;
+          return h('div', lab('새 주소 공개 · 2026. 12. 7. 접속 확인 — 두 주소 모두 열림 · 자동 연결 없음 · 자료 같음'), g0, lab('녹화 단계 18개 · 2026. 12. 6. 실측'), g);
         },
       };
       const keys = Object.keys(panes); const cache = {};

@@ -7,26 +7,27 @@
   const CITY = '출처: 군산시청 일자리경제과 유통화폐계 「가맹점 조회」 · 공공누리 제4유형(출처표시·비상업적 이용·변경금지)';
 
   /* =========================================================== S10 relay */
-  const SX = [200, 580, 960, 1340, 1720];
+  const SX = [180, 492, 804, 1116, 1428, 1740];
   SC.S10 = {
     theme: 'field',
-    line: [{ pts: Shape.h(200, 1720, 540), c: INK, o: 0.8, w: 2, dur: 1.4 }],
+    line: [{ pts: Shape.h(180, 1740, 540), c: INK, o: 0.8, w: 2, dur: 1.4 }],
     build(el, tl) {
-      U.kicker(el, 'Ⅲ', '직접행동 — 다섯 단계');
-      const st = [['현장 인터뷰로\n문제 찾기', '11. 14.'], ['직접 소비하며\n확인하기', '11. 14.'], ['해결 도구\n(웹사이트) 만들기', '12. 4. 공개'], ['대학생·주민에게\n배포하고 의견 듣기', '12월'], ['정책으로\n제안하기', '국민신문고 · 보고서 기재']];
+      U.kicker(el, 'Ⅲ', '직접행동 — 다섯 단계, 그리고 공개');
+      const st = [['현장 인터뷰로\n문제 찾기', '11. 14.'], ['직접 소비하며\n확인하기', '11. 14.'], ['해결 도구\n(웹사이트) 만들기', '12. 4. 공개'], ['대학생·주민에게\n배포하고 의견 듣기', '12월'], ['정책으로\n제안하기', '국민신문고 · 보고서 기재'], ['새 주소 공개 ·\n검색 수록 신청', '12. 7. · 보고서 이후']];
       const items = st.map(([t, d], i) => {
-        const g = at('div', SX[i] - 170, 380, 340, { style: { textAlign: 'center' } });
-        g.append(h('div.big', { text: '①②③④⑤'[i], style: { fontSize: 54, color: i === 4 ? CORAL : INK } }));
-        const dot = at('div', SX[i] - 11, 529, 22, { style: { height: 22, borderRadius: '50%', background: i === 4 ? CORAL : INK, boxShadow: '0 0 0 6px #E8E1D3' } });
-        const tt = at('div', SX[i] - 170, 590, 340, { style: { textAlign: 'center' } }, h('div', { text: t, style: { font: '600 31px/1.32 var(--sans)', letterSpacing: '-.025em', whiteSpace: 'pre-line', wordBreak: 'keep-all' } }), h('div.lab', { text: d, style: { marginTop: 16 } }));
+        const pub = i === 5, col = pub ? '#B07F1E' : i === 4 ? CORAL : INK; // ⑥ = after the report: shown apart, unnumbered
+        const g = at('div', SX[i] - 150, 380, 300, { style: { textAlign: 'center' } });
+        g.append(h('div.big', { text: pub ? '+' : '①②③④⑤'[i], style: { fontSize: 54, color: col } }));
+        const dot = at('div', SX[i] - 11, 529, 22, { style: { height: 22, borderRadius: '50%', background: pub ? '#E8E1D3' : col, border: pub ? '3px solid ' + GINKGO : 'none', boxShadow: '0 0 0 6px #E8E1D3' } });
+        const tt = at('div', SX[i] - 150, 590, 300, { style: { textAlign: 'center', color: pub ? '#8A6214' : INK } }, h('div', { text: t, style: { font: '600 29px/1.32 var(--sans)', letterSpacing: '-.025em', whiteSpace: 'pre-line', wordBreak: 'keep-all' } }), h('div.lab', { text: d, style: { marginTop: 16, color: pub ? '#8A6214' : undefined } }));
         el.append(g, dot, tt); return [g, dot, tt];
       });
       const arcs = sv('svg', { width: 1920, height: 1080, style: 'position:absolute;left:0;top:0;overflow:visible' });
       const paths = [];
-      for (let i = 0; i < 4; i++) { const p = sv('path', { d: 'M' + (SX[i] + 30) + ' 505 Q ' + (SX[i] + 190) + ' 420 ' + (SX[i + 1] - 30) + ' 505', fill: 'none', stroke: CORAL, 'stroke-width': 2.5, 'stroke-linecap': 'round' }); arcs.appendChild(p); paths.push(p); arcs.appendChild(sv('path', { d: 'M-9 -9 L3 0 L-9 9', fill: 'none', stroke: CORAL, 'stroke-width': 2.5, transform: 'translate(' + (SX[i + 1] - 30) + ' 505) rotate(28)', class: 'ah' })); }
+      for (let i = 0; i < 5; i++) { const c = i === 4 ? GINKGO : CORAL; const p = sv('path', { d: 'M' + (SX[i] + 28) + ' 505 Q ' + ((SX[i] + SX[i + 1]) / 2) + ' 425 ' + (SX[i + 1] - 28) + ' 505', fill: 'none', stroke: c, 'stroke-width': 2.5, 'stroke-linecap': 'round' }); arcs.appendChild(p); paths.push(p); arcs.appendChild(sv('path', { d: 'M-9 -9 L3 0 L-9 9', fill: 'none', stroke: c, 'stroke-width': 2.5, transform: 'translate(' + (SX[i + 1] - 28) + ' 505) rotate(28)', class: 'ah' })); }
       el.appendChild(arcs);
       const quote = U.head('h-m', 96, 190, 1728, '앞 활동에서 얻은 결과가\n다음 활동의 *근거*가 되었다.', { textAlign: 'center' });
-      const qsrc = at('div.src', 96, 840, 1728, { text: '보고서 9쪽', style: { textAlign: 'center' } });
+      const qsrc = at('div.src', 96, 840, 1728, { text: '보고서 9쪽 · ‘공개’는 보고서 이후 팀 보고(2026. 12. 7.)', style: { textAlign: 'center' } });
       el.append(quote, qsrc); gsap.set([arcs.querySelectorAll('.ah'), qsrc], { autoAlpha: 0 }); gsap.set(quote.querySelectorAll('.wi'), { yPercent: 112 });
       items.forEach((it, i) => { R.in(tl, it, 0.5 + i * 0.22, { stagger: 0.06 }); });
       tl.mark();
@@ -303,7 +304,7 @@
       const C = h('div', { style: { position: 'absolute', left: 0, top: 0, width: 424 } });
       C.append(h('div.lab', '전화 확인'), h('div', { html: '이성당 외<br><span class="big" style="font-size:120px">29</span>곳', style: { font: '600 40px/1.1 var(--sans)', marginTop: 22 } }),
         h('div.body-s', { text: '보고서에 따르면 이성당 외 29곳은 기존 정보와 일치했다.', style: { marginTop: 24, color: '#C9CDD0' } }), h('div', { style: { marginTop: 22 } }, U.tag('rep', '보고서 기재')),
-        h('div', { style: { marginTop: 60, borderTop: '1px solid rgba(236,231,220,.2)', paddingTop: 20 } }, h('div.lab', '사이트 주소'), h('div.mono', { text: 'gunsan-giftcard.onrender.com', style: { fontSize: 21, marginTop: 10 } }), h('div.src.nolabel', { text: '발표는 오프라인 녹화본으로 진행', style: { marginTop: 8 } })));
+        h('div', { style: { marginTop: 60, borderTop: '1px solid rgba(236,231,220,.2)', paddingTop: 20 } }, h('div.lab', '사이트 주소 · 12. 7.부터'), h('div.mono', { text: 'gunsan-46f6e.web.app', style: { fontSize: 24, marginTop: 10, color: GINKGO } }), h('div.src.nolabel', { text: '녹화는 새 주소 공개 전(12. 6.) · 새 주소도 기능·자료 같음 (12. 7. 확인)', style: { marginTop: 8, lineHeight: 1.45 } })));
       col.append(A, Bf, C); el.appendChild(col);
       gsap.set([Bf, C, ...this.fun], { autoAlpha: 0 });
       R.in(tl, mon, 0.2, { y: 40 }); R.in(tl, A.children, 0.5, { stagger: 0.1 }); tl.mark();
@@ -399,6 +400,116 @@
       R.words(tl, top.firstChild, 0.3); R.in(tl, nodes, 0.9, { stagger: 0.25 }); R.in(tl, scale, 1.6); tl.mark();
       R.out(tl, [top, ...nodes, scale]); R.fadeIn(tl, loopMini, '+=0.6'); tl.set(docs, { autoAlpha: 1 }, '<'); R.in(tl, this.docs, '<', { stagger: 0.35 }); R.fadeIn(tl, docs.lastChild, '>'); tl.mark();
       R.in(tl, status, '>'); tl.mark();
+    },
+  };
+
+  /* =========================================================== S18B public launch (12. 7.): new address · SEO · Search Console
+     Facts only: the team reports a Google Search Console submission. Indexing, ranking and traffic are NOT claimed.
+     Verified 12. 7.: both addresses open, no redirect from the old one, same 19,035-store data file. */
+  const URL_OLD = 'gunsan-giftcard.onrender.com', URL_NEW = 'gunsan-46f6e.web.app';
+  const PX = [240, 600, 960, 1320, 1680], PY = 640;
+  SC.S18B = {
+    theme: 'harbor',
+    line: ['hide', undefined, { pts: Shape.h(PX[0], PX[2], PY), c: PAPER, o: 0.9, w: 2.5, draw: true, dur: 1.1 }],
+    build(el, tl) {
+      U.kicker(el, 'Ⅲ', '직접행동 — 공개 · 더 많은 시민에게');
+      /* left column: where we are in the arc, the claim, the two addresses */
+      const arcL = at('div', 96, 172, 600, { style: { display: 'flex', alignItems: 'center', gap: 12, font: '500 18px/1 var(--mono)', letterSpacing: '.04em', color: '#8D99A3', whiteSpace: 'nowrap' } },
+        ['발견', '개발', '의견·개선', '공개'].map((t, i) => [i ? h('i', { style: { width: 26, height: 1, background: 'currentColor', opacity: 0.5 } }) : null, h('span', { text: t, style: i === 3 ? { color: GINKGO, fontWeight: 600 } : {} })]));
+      const head = U.head('h-m', 96, 236, 600, '더 많은 시민이\n_검색으로_\n찾을 수 있게', { color: PAPER });
+      const addr = at('div', 96, 520, 560, { style: { color: PAPER } },
+        h('div.lab', '새 주소 · 2026. 12. 7.'), h('div.mono', { text: URL_NEW, style: { fontSize: 30, color: GINKGO, marginTop: 10 } }),
+        h('div.lab', { text: '이전 주소', style: { marginTop: 26 } }), h('div.mono', { text: URL_OLD, style: { fontSize: 22, color: '#8D99A3', marginTop: 8 } }),
+        h('div', { style: { marginTop: 30 } }, U.tag('done', '두 주소 모두 열림 · 자료 같음')),
+        h('div.src.nolabel', { text: '12. 7. 직접 접속 확인 · 이전 주소는 새 주소로 자동 연결되지 않음', style: { marginTop: 14 } }));
+      const seo = at('div', 96, 520, 560, { style: { color: PAPER } },
+        h('div.lab', '검색 최적화 (SEO)'),
+        ...[['페이지 제목', '질문형 → 검색어형'], ['검색 설명문', '첫 화면 소개 문장'], ['공유 미리보기', 'og 5개 · 구조화 데이터']].map(([a, b], i) =>
+          h('div', { style: { display: 'grid', gridTemplateColumns: '36px 200px 1fr', alignItems: 'baseline', borderTop: '1px solid rgba(236,231,220,.2)', padding: '16px 0', marginTop: i ? 0 : 14 } }, h('span', { text: '✓', style: { color: TEALL, font: '700 22px/1 var(--sans)' } }), h('span', { text: a, style: { font: '600 26px/1.3 var(--sans)' } }), h('span', { text: b, style: { font: '400 21px/1.3 var(--sans)', color: '#C9CDD0' } }))),
+        h('div.src.nolabel', { text: '검색 · 지도 · ‘정보가 달라요’ 기능과 가맹점 자료는 그대로', style: { borderTop: '1px solid rgba(236,231,220,.2)', paddingTop: 14 } }));
+      el.append(arcL, head, addr, seo);
+
+      /* right: a browser window that turns over to show its page source */
+      const fr = at('div', 700, 170, 1124, { style: { height: 720, perspective: '2600px' } });
+      const card = h('div', { style: { position: 'absolute', inset: 0, transformStyle: 'preserve-3d' } });
+      const face = back => h('div.bface', { style: back ? { transform: 'rotateY(180deg)' } : {} });
+      const front = face(false), rear = face(true);
+      const urlTxt = h('span', { text: URL_OLD });
+      front.append(h('div.bbar', h('i'), h('i'), h('i'), h('div.burl', h('span', { text: 'https://', style: { color: '#6B7780' } }), urlTxt)));
+      const vp = h('div.bvp');
+      const crop = s => img(s, { style: 'position:absolute;left:-226px;top:0;width:1547px;height:auto' }); // site column, 4K capture
+      const shotOld = crop('media/ui/N0-old.webp'), shotNew = h('div', { style: { position: 'absolute', inset: 0 } }, crop('media/ui/N1-new.webp'));
+      const edge = h('div', { style: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 3, background: GINKGO, boxShadow: '0 0 18px rgba(226,169,59,.8)' } });
+      vp.append(shotOld, shotNew, edge); front.appendChild(vp);
+      const cap = h('div.bcap', { text: '12. 7. 접속 화면 · 이전 주소 → 새 주소' });
+      front.appendChild(cap);
+      /* page source (abridged from the live page, 12. 7.) */
+      const M = t => '<span class="mk">' + t + '</span>';
+      const T = t => '<span class="ct">' + t + '</span>';
+      const src = [
+        T('&lt;title&gt;') + '군산사랑상품권 ' + M('가맹점·사용처 찾기') + ' | 군산 ' + M('지역화폐 검색') + T('&lt;/title&gt;'),
+        T('&lt;meta name="description"') + ' content="군산사랑상품권 ' + M('가맹점과 사용처') + '를 한눈에 찾아보세요. …"' + T('&gt;'),
+        T('&lt;meta name="robots"') + ' content="' + M('index,follow') + ',max-image-preview:large"' + T('&gt;'),
+        T('&lt;meta property="og:title"') + ' content="군산사랑상품권 가맹점·사용처 찾기"' + T('&gt;') + ' <span class="cm">+ og 4개</span>',
+        T('&lt;script type="application/ld+json"&gt;') + ' "@type": "WebSite", "inLanguage": "ko-KR",',
+        '&nbsp;&nbsp;"keywords": [' + ['군산사랑상품권', '군산사랑상품권 가맹점', '군산사랑상품권 사용처', '군산 지역화폐', '군산 상품권 사용처'].map(k => '"' + M(k) + '"').join(', ') + ']',
+        '<span class="cm">&lt;!-- 기존: &lt;title&gt;군산사랑상품권 가맹점 찾기&lt;/title&gt; · 설명문·og·구조화 데이터 없음 --&gt;</span>',
+      ].map(s => h('div.cl', { html: s }));
+      rear.append(h('div.bbar', h('i'), h('i'), h('i'), h('div.burl', h('span', { text: 'view-source:', style: { color: '#6B7780' } }), URL_NEW)), h('div.bsrc', src), h('div.bcap', { text: '페이지 소스 일부 · 2026. 12. 7. 확인' }));
+      card.append(front, rear); fr.appendChild(card); el.appendChild(fr);
+
+      /* beat 3: submitted ≠ indexed — five stations on the line, the last two still open */
+      const top = U.head('h-m', 96, 196, 1728, '제출까지 했습니다.\n_수록은 아직입니다._', { textAlign: 'center', color: PAPER });
+      const dash = at('div', PX[2], PY - 1, PX[4] - PX[2], { style: { height: 0, borderTop: '2.5px dashed rgba(236,231,220,.55)' } });
+      const ST = [['새 주소 공개', 'done', '완료 · 12. 7.', URL_NEW], ['검색 최적화', 'done', '완료', '제목 · 설명 · 구조화 데이터'], ['Google Search\nConsole 제출', 'rep', '제출 · 팀 보고', '2026. 12. 7.'], ['Google 검색\n수록', 'wait', '대기 · 확인 전', 'Google 처리 결과를 기다리는 중'], ['검색 노출 ·\n방문 효과', 'none', '측정 전', '순위 · 방문 수 자료 없음']];
+      const nodes = ST.map(([t, k, tg, sub], i) => {
+        const open = i >= 3;
+        // the waiting station's dashed ring turns slowly (CSS, on a child so GSAP can still scale the dot)
+        const dot = at('div', PX[i] - 13, PY - 13, 26, { style: { height: 26, borderRadius: '50%', background: open ? '#0E1C26' : (i === 2 ? GINKGO : PAPER), border: i === 4 ? '2.5px dashed rgba(236,231,220,.45)' : 'none', boxShadow: '0 0 0 8px #0E1C26' } }, i === 3 ? h('i.spinring') : null);
+        const tt = at('div', PX[i] - 170, PY - 138, 340, { style: { textAlign: 'center', color: open ? '#C9CDD0' : PAPER, height: 100, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' } }, h('div', { text: t, style: { font: '600 30px/1.28 var(--sans)', letterSpacing: '-.025em', whiteSpace: 'pre-line' } }));
+        const bt = at('div', PX[i] - 170, PY + 44, 340, { style: { textAlign: 'center', color: PAPER } }, U.tag(k, tg), h('div', { text: sub, class: i === 0 ? 'mono' : '', style: { font: i === 0 ? '400 18px/1.4 var(--mono)' : '400 19px/1.45 var(--sans)', color: '#8D99A3', marginTop: 14, wordBreak: 'keep-all' } }));
+        el.append(dot, tt, bt); return [dot, tt, bt];
+      });
+      const foot = at('div.src.nolabel', 96, 930, 1728, { text: '팀 보고(2026. 12. 7.) · Search Console 제출은 Google 검색 수록·검색 순위·방문 증가를 뜻하지 않음 · 접속 확인 2026. 12. 7.', style: { textAlign: 'center' } });
+      el.append(top, dash, foot);
+
+      gsap.set([seo, ...seo.children, rear.querySelectorAll('.cl'), dash, foot, ...nodes.flat()], { autoAlpha: 0 });
+      gsap.set(top.querySelectorAll('.wi'), { yPercent: 112 });
+      gsap.set(shotNew, { clipPath: 'inset(0 100% 0 0)' }); gsap.set(edge, { autoAlpha: 0 });
+      gsap.set(rear.querySelectorAll('.mk'), { backgroundSize: '0% 100%' });
+
+      /* b0 — address change: the URL is retyped while the new page wipes over the old one */
+      R.fadeIn(tl, arcL, 0.2); R.words(tl, head, 0.3); R.in(tl, fr, 0.4, { y: 40 });
+      const del = [URL_OLD, 'gunsan-giftcard.onrender', 'gunsan-giftcard', 'gunsan-'];
+      const typ = Array.from({ length: URL_NEW.length - 7 }, (_, k) => URL_NEW.slice(0, 8 + k));
+      R.seq(tl, urlTxt, del.concat(typ), 1.5, 1.4);
+      tl.set(edge, { autoAlpha: 1 }, 2.2);
+      tl.to(shotNew, { clipPath: 'inset(0 0% 0 0)', duration: 1.3, ease: 'power2.inOut' }, 2.2);
+      tl.fromTo(edge, { left: 0 }, { left: 1093, duration: 1.3, ease: 'power2.inOut' }, 2.2);
+      tl.to(edge, { autoAlpha: 0, duration: 0.3 }, 3.5);
+      R.in(tl, addr.children, 2.6, { stagger: 0.09 });
+      tl.mark();
+      /* b1 — SEO: the window turns over to its page source; the search words light up */
+      R.out(tl, addr); tl.set(seo, { autoAlpha: 1 }, '<');
+      tl.call(U.sfx('whoosh', { dur: 0.9 }), null, '<+=0.1');
+      tl.to(card, { rotationY: 180, duration: 1.15, ease: 'power3.inOut' }, '<+=0.1');
+      R.in(tl, seo.children, '<+=0.3', { stagger: 0.12 });
+      R.in(tl, rear.querySelectorAll('.cl'), '<+=0.5', { stagger: 0.1, y: 14, duration: 0.6 });
+      tl.to(rear.querySelectorAll('.mk'), { backgroundSize: '100% 100%', duration: 0.5, ease: 'power2.out', stagger: 0.08 }, '>-0.1');
+      tl.mark();
+      /* b2 — the status line: three solid stations, then a dashed stretch still waiting */
+      tl.to([arcL, head, seo, fr], { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.in' });
+      R.words(tl, top, '>-0.05');
+      const n0 = tl.recent().startTime() + 0.35;
+      nodes.forEach((nd, i) => {
+        const at0 = n0 + i * 0.32 + (i >= 3 ? 0.55 : 0);
+        tl.fromTo(nd[0], { autoAlpha: 0, scale: 0.2 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, at0);
+        R.in(tl, [nd[1], nd[2]], at0 + 0.05, { stagger: 0.08, y: 16 });
+        if (i < 4) tl.call(U.sfx('step', { i, muted: i === 3 }), null, at0 + 0.04);
+      });
+      tl.fromTo(dash, { autoAlpha: 1, clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut' }, n0 + 0.85);
+      R.fadeIn(tl, foot, n0 + 1.9);
+      tl.mark();
     },
   };
 })();

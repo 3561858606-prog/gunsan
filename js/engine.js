@@ -97,7 +97,7 @@
     },
     draw(tl, path, pos, o) {
       const L = path.getTotalLength ? path.getTotalLength() : 1000;
-      tl.fromTo(path, { strokeDasharray: L, strokeDashoffset: L }, Object.assign({ strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, o || {}), pos);
+      tl.fromTo(path, { strokeDasharray: L + ' ' + (L + 6), strokeDashoffset: L }, Object.assign({ strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, o || {}), pos); // gap > L: no stray round-cap dot at the path end before drawing
       return tl;
     },
   };
