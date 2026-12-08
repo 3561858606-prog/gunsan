@@ -48,7 +48,7 @@
     ['생활 만족', '조용하고 편해서 계속 살고 싶고, 나이가 들수록 더 편하다.', '지역의 매력은 충분'],
   ];
   SC.S11 = {
-    theme: ['field', 'field', 'paper'], lb: [true, true, false, false], fx: [{ rain: 0.35 }, { rain: 0 }],
+    theme: ['field', 'field', 'paper'], lb: [true, true, false, false], fx: [{ rain: 0.35, market: 0.8 }, { market: 1 }, {}],
     line: [{ pts: ARCH, c: GINKGO, o: 0.95, w: 3, dur: 2 }, 'hide'],
     build(el, tl) {
       const ph = U.photo(0, 0, 1920, 1080, 'media/img/fig28.jpg', '50% 40%');
@@ -99,7 +99,7 @@
 
   /* =========================================================== S12 16:11 */
   SC.S12 = {
-    theme: 'field', lb: [true, true, false],
+    theme: 'field', lb: [true, true, false], fx: [{ market: 1 }, { market: 0.8 }, { market: 0.5 }],
     line: ['hide', { pts: Shape.h(96, 1100, 330), c: CORAL, o: 0.9, w: 2, draw: true }, { pts: Shape.h(1474, 1616, 560), c: CORAL, o: 1, w: 4, dur: 0.4 }],
     build(el, tl) {
       const k = at('div', 96, 60, 1728, { style: { color: PAPER, zIndex: 31, font: '500 19px/1 var(--mono)', letterSpacing: '.14em' } }, 'Ⅲ — 현장 · 상품권 쓰기');
@@ -345,7 +345,7 @@
       gsap.set([Bf, C, calls, ...this.fun], { autoAlpha: 0 });
       R.in(tl, mon, 0.2, { y: 40 }); R.in(tl, A.children, 0.5, { stagger: 0.1 }); tl.mark();
       R.out(tl, A); tl.set(Bf, { autoAlpha: 1 }, '<');
-      [0, 4.4, 7.4, 8.6, 11.2].forEach((d, i) => R.in(tl, this.fun[i], i === 0 ? '<+=0.2' : '<+=' + (d - [0, 4.4, 7.4, 8.6, 11.2][i - 1]), { duration: 0.6 }));
+      [0, 4.4, 7.4, 8.6, 11.2].forEach((d, i) => { R.in(tl, this.fun[i], i === 0 ? '<+=0.2' : '<+=' + (d - [0, 4.4, 7.4, 8.6, 11.2][i - 1]), { duration: 0.6 }); tl.call(U.sfx('click'), null, '<'); }); // each filter in the site demo is a click (same start, so the next '<' is unchanged)
       tl.mark();
       R.out(tl, Bf); R.in(tl, C, '<+=0.2'); R.in(tl, C.children, '<', { stagger: 0.1 });
       tl.fromTo(calls, { autoAlpha: 0, y: 70, rotation: 5 }, { autoAlpha: 1, y: 0, rotation: 2, duration: 1.0, ease: 'expo.out' }, '<+=0.3'); tl.call(G.Sound_at('paper', { level: 0.7 }), null, '<'); tl.mark();
@@ -543,7 +543,7 @@
       tl.mark();
       /* b1 — SEO: the window turns over to its page source; the search words light up */
       R.out(tl, addr); tl.set(seo, { autoAlpha: 1 }, '<');
-      tl.call(U.sfx('whoosh', { dur: 0.9 }), null, '<+=0.1');
+      tl.call(U.sfx('flip'), null, '<+=0.1');
       tl.to(card, { rotationY: 180, duration: 1.15, ease: 'power3.inOut' }, '<+=0.1');
       R.in(tl, seo.children, '<+=0.3', { stagger: 0.12 });
       R.in(tl, rear.querySelectorAll('.cl'), '<+=0.5', { stagger: 0.1, y: 14, duration: 0.6 });

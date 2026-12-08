@@ -13,7 +13,7 @@
   U.src = (x, y, w, text, cls) => at('div.src' + (cls ? '.' + cls : ''), x, y, w, { text });
   U.tag = (cls, text) => h('span.tag.' + cls, text);
   /** timeline sound cue (js/sound.js): plays only while the deck is playing forward */
-  U.sfx = (n, o) => () => { if (window.Sound) Sound.tl(n, o); };
+  U.sfx = (n, o) => G.sfxFn(n, o); // timeline cue (forward play only); autoFoley leaves room around it
   U.chips = m => h('div.chips', h('span.chip.qr' + (m & 1 ? '.on' : ''), '모바일'), h('span.chip.card' + (m & 2 ? '.on' : ''), '카드'), h('span.chip.paper' + (m & 4 ? '.on' : ''), '지류'));
   U.photo = (x, y, w, hh, src, pos, cls) => at('div.photo.tone' + (cls ? '.' + cls : ''), x, y, w, { style: { height: hh } }, img(src, { style: 'object-position:' + (pos || '50% 50%') }));
   U.develop = (tl, el, pos, d) => tl.fromTo(el, { filter: 'brightness(2.4) contrast(.5) saturate(0) blur(8px)', autoAlpha: 0 }, { filter: 'brightness(1) contrast(1) saturate(1) blur(0px)', autoAlpha: 1, duration: d || 1.6, ease: 'power2.out' }, pos);

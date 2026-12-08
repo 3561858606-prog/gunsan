@@ -68,7 +68,9 @@
   /* ---------------- sound (js/sound.js; optional) ---------------- */
   const snd = (n, o) => { if (window.Sound) Sound.cue(n, o); };
   const sndTl = (n, o) => { if (window.Sound) Sound.tl(n, o); };
-  G.Sound_at = (n, o) => () => sndTl(n, o); // timeline-safe cue (sounds only while playing forward)
+  const sfxFn = (n, o) => { const f = () => sndTl(n, o); f.__sfx = n; return f; };
+  G.Sound_at = sfxFn; // timeline-safe cue (sounds only while playing forward); marked so autoFoley leaves room for it
+  G.sfxFn = sfxFn;
 
   /* ---------------- timeline reveal helpers ---------------- */
   const R = {
@@ -268,6 +270,65 @@
     while (n < sc.beats.length) tl.mark();
     if (n > sc.beats.length) console.warn('[scene]', sc.id, 'has', n, 'labels but', sc.beats.length, 'beats');
     sc.tl = tl;
+    try { autoFoley(sc); } catch (err) { console.error('[foley]', sc.id, err); }
+  }
+  /* ---------------- auto foley ----------------
+     Every motion in a scene timeline gets a matching recorded sound, chosen from what moves and how (see js/sound.js):
+     headline words → pencil writing · cards and notes rising in → a sheet slid onto the table · a photo developing →
+     a print slid across wood · phone / monitor / screenshot → set down · map → unfolded · highlight or wipe → highlighter ·
+     bars → marker stroke · chart lines → pencil line · card turning → card flip · many small marks → pencil dots.
+     Sounds go in as timeline calls, so they only play while a beat plays forward (never on seeks, back-steps,
+     jumps or fast-forward). Hand-placed cues (stamp, check steps, chat, proposal…) win: nothing is added within 0.3 s
+     of one, and two motion sounds never start within 0.25 s of each other (the more telling one is kept). */
+  const FOLEY_PRI = { photo: 9, device: 8, map: 8, flip: 8, write: 7, mark: 6, chart: 6, bar: 5, dots: 4, place: 3 };
+  function foleyKind(tw) {
+    const tg = tw.targets(), el = tg[0], v = tw.vars, from = v.startAt || {};
+    if (!el || !el.nodeType || tw.duration() < 0.2) return null;
+    const has = k => v[k] !== undefined, cls = c => !!(el.classList && el.classList.contains(c));
+    if (v.autoAlpha === 0 && has('y') && tw.duration() >= 0.6) return 'place';           // a card sliding away into another (S15 merge)
+    if (v.autoAlpha === 0 || (has('opacity') && v.opacity < 0.6)) return null;        // other exits and dims are silent
+    if (has('repeat') || has('yoyo')) return null;                                     // shakes, blinks
+    if (has('strokeDashoffset')) return 'chart';
+    if (has('backgroundSize') || has('clipPath')) return 'mark';
+    if (has('rotationY')) return 'flip';
+    if (has('yPercent') && cls('wi')) return 'write';
+    if (has('filter') && (cls('photo') || (el.closest && el.closest('.photo')))) return 'photo';
+    if (has('width') || has('scaleX')) return 'bar';
+    if (el.matches && el.matches('svg.kmap')) return (has('autoAlpha') || has('attr')) ? 'map' : null;
+    const entering = (has('autoAlpha') && (from.autoAlpha === 0 || from.opacity === 0)) || (has('opacity') && from.opacity === 0);
+    if (!entering) return null;
+    if (el.matches && el.matches('.phone, .monitor, .shot')) return 'device';
+    if (tg.length >= 6 && /^(circle|rect|span|div)$/i.test(el.tagName) && (has('scale') || !has('y'))) return 'dots'; // grids of marks, chart points
+    if (has('y') || has('scale')) return 'place';
+    return null;
+  }
+  function autoFoley(sc) {
+    const tl = sc.tl, labs = Object.keys(tl.labels).map(k => tl.labels[k]).sort((a, b) => a - b);
+    const abs = t => { let a = t.startTime(), q = t.parent; while (q && q !== tl) { a += q.startTime(); q = q.parent; } return a; };
+    const fixed = [], cand = [];
+    tl.getChildren(true, true, false).forEach(tw => {
+      const a = abs(tw), fn = tw.vars.onComplete;
+      if (fn && fn.__sfx) { fixed.push(a); return; }
+      const kind = foleyKind(tw); if (!kind) return;
+      const n = tw.targets().length, st = typeof tw.vars.stagger === 'number' ? tw.vars.stagger : (tw.vars.stagger && tw.vars.stagger.each) || 0;
+      const o = { dur: +tw.duration().toFixed(2), n };
+      if (kind === 'place' && n > 1 && st >= 0.12) { for (let i = 0; i < Math.min(n, 3); i++) cand.push({ a: a + i * st, kind, o: { level: 1 - i * 0.15 } }); }
+      else cand.push({ a, kind, o });
+    });
+    cand.sort((x, y) => x.a - y.a || FOLEY_PRI[y.kind] - FOLEY_PRI[x.kind]);
+    const keep = [];
+    cand.forEach(c => {
+      if (fixed.some(f => Math.abs(f - c.a) < 0.3)) return;
+      const near = keep.find(k => Math.abs(k.a - c.a) < 0.25);
+      if (near) { if (FOLEY_PRI[c.kind] > FOLEY_PRI[near.kind]) keep.splice(keep.indexOf(near), 1, c); return; }
+      keep.push(c);
+    });
+    keep.forEach(c => {
+      // a beat's first motions start right on its label; keep the call just past the label so it belongs to this beat
+      const lab = labs.filter(x => x <= c.a + 1e-6).pop(), at = lab != null && c.a - lab < 0.025 ? lab + 0.025 : c.a;
+      tl.call(sfxFn(c.kind, c.o), null, at);
+    });
+    sc.foley = keep.map(c => [Math.round(c.a * 100) / 100, c.kind]);
   }
   function labelTime(sc, k) { return sc.tl.labels['b' + k] != null ? sc.tl.labels['b' + k] : sc.tl.duration(); }
   function applyLW(sc, k, instant) {
@@ -344,7 +405,7 @@
     const xf = sc.xfade != null ? sc.xfade : 0.75;
     if (change && !opts.instant) {
       if (card) snd('act', { n: 'ⅠⅡⅢⅣ'.indexOf(card) });
-      else snd('whoosh', opts.back ? { back: true, level: 0.6, dur: 0.8 } : { dur: xf + 0.45 });
+      else snd('turn', { back: !!opts.back, dark: (THEMES[resolve(sc.theme, k)] || THEMES.night).tone === 'dark' }); // a page turn, flap on the crossfade
     }
     const bt = change && !opts.instant ? gsap.timeline() : null;
     if (change) {

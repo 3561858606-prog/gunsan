@@ -96,7 +96,7 @@
     const nClips = window.SFX_BANK ? Object.keys(SFX_BANK).length : 0;
     rSound(nClips ? 'ok' : 'warn', (nClips ? '녹음 효과음 ' + nClips + '개 내장 (Freesound · CC0)' : 'js/sfx_bank.js 없음 — 합성음으로 대체해 진행') + ' · ' + (Sound.on ? '켜짐' : '꺼짐 (발표 화면에서 M 키)') + ' · 스피커 확인 →');
     T.lastChild.children[2].appendChild(b);
-    b.onclick = () => { Sound.unlock(); setTimeout(() => { [['tick', 0], ['whoosh', 0.35], ['stamp', 1.3], ['chime', 1.9]].forEach(([n, d]) => setTimeout(() => Sound.cue(n), d * 1000)); }, 120); };
+    b.onclick = () => { Sound.unlock(); setTimeout(() => { [['tick', 0], ['turn', 0.35], ['stamp', 1.3], ['chime', 1.9]].forEach(([n, d]) => setTimeout(() => Sound.cue(n), d * 1000)); }, 120); };
   })();
 
   let rec = 'high';

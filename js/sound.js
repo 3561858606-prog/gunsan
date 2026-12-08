@@ -1,32 +1,39 @@
 /* sound.js — the deck's sound layer (Web Audio API). Works over file:// and fully offline.
-   Material: recorded Freesound clips (all CC0), chosen with the `sound` skill and cut, cleaned and
-   level-matched by presentation_src/sfx/build_sfx.py into js/sfx_bank.js (base64 MP3, ~0.8 MB).
-   The bank is decoded on the first key press. If it is missing or a clip fails to decode, the
-   synthesized voices below play instead, so the show never goes silent or breaks.
-   Design rule: the presenter's voice comes first. Cues are short, soft and sparse; nothing loops
-   under speech except a faint rain bed in the rain scenes. M toggles sound; the setting is remembered.
+   Material: real recordings from Freesound (all CC0), chosen with the `sound` skill and cut and level-set by
+   presentation_src/sfx/build_sfx.py into js/sfx_bank.js (base64 MP3). They play dry, as recorded: no added
+   reverb, no reversed audio, no pitch sweeps. If the bank is missing, the old synthesized voices (SYN) play.
+   Design rule: the presenter's voice comes first. Every motion gets a sound, but small motions get small,
+   quiet sounds, and they step aside for the big ones (scene turns, act cards, stamps). M toggles sound.
+   Motion sounds are attached to the scene timelines automatically by engine.js (autoFoley), from what moves.
 
-   Palette (one material per idea; clip ← Freesound id):
-     tick    a pencil set down on paper — every beat forward (lower and softer going back)   ← 632474
-     whoosh  light air, swelling in and falling away — scene change (reversed: back)          ← 701104
-     pen     a slow continuous pencil stroke — the 한 줄 line being drawn                     ← 444676
-     key     laptop keys (4 takes) — the IME typing in the cold open                          ← 346589
-     count   a toy ratchet, click by click, rising — number count-ups                         ← 376195
-     stamp   a traditional rubber stamp — "사용 불가" (S0, S12)                                ← 470710
-     chime   a wine glass tapped, tuned to two notes — audience vote (O / X)                   ← 573157
-     step    the same glass, one note higher per step — S19 / S18B (the unmeasured step: a dull knock ← 683031)
-     shimmer sand falling — the 19,035 data points moving                                     ← 326304
-     boom    real fireworks, far off (3 bursts) — S13 (follows the visual bursts)             ← 569846
-     rain    light rural rain, a seamless 12 s loop — rain scenes, very low                   ← 200273
-     dim     a light switch, off / on — blackout (B)                                          ← 440499 · 788643
-     tap     a pencil tapped on a desk — buttons, overview, viewer                            ← 119848
-     bloom   the bowl struck once more on D, then sung (rim rubbed) — the closing "감사합니다"  ← 421829 · 202004
-     act     air drawn in, then a Tibetan bowl struck — act cards Ⅰ–Ⅳ (A → B → D → E)          ← 421829
-     paper   an envelope slid across a desk — report / proposal pages entering                ← 444431
-     pop     a soft bubble — chat messages appearing (S17)                                    ← 411462
-     send    a quick lift of air, then two glass notes — "제출" (S18, 12. 8.)                   ← 701104 · 573157
-     plot    the data, heard — a crystal-glass hum whose pitch follows the views curve (S14)  ← 35792
-   Mix: every voice passes a gentle 2 kHz dip (−3.5 dB) so cues never sit on top of speech intelligibility.
+   Palette — one physical material per kind of motion (the deck is paper and a pencil line):
+     turn     a real page turn, its flap landing on the crossfade — every scene change   ← 196577 · 457767 · 397551
+     act      a page turn, then a Tibetan bowl (one note higher per act) — act cards Ⅰ–Ⅳ ← 421829
+     tick     a pencil set down on paper — every beat forward                             ← 632474
+     write    a short pencil writing gesture — headline words rising in                   ← 335519 · 565206
+     place    a sheet slid onto the table — cards, notes and figures arriving             ← 46631
+     photo    a photo print slid across wood — photos developing                          ← 470189
+     device   a phone set down on a table — phones, monitors and screenshots              ← 637747
+     map      a paper map unfolded — maps appearing / zooming                             ← 447931
+     mark     a highlighter / marker stroke — highlights and wipes                        ← 377124
+     bar      a quick marker stroke — bars growing                                        ← 351145
+     pen      a slow pencil line — the 한 줄 line (chart: chart lines, plot: the S14 curve) ← 444676
+     check    a pencil check mark — evidence / progress steps and checklists              ← 181056 · 181052
+     dots     pencil dots, one after another — grids of small marks appearing             ← 632474
+     flip     a card flipped on a table — the address card turning                        ← 84322
+     click    a mouse click — the site demo's filters, the submit button, on-screen buttons ← 678248
+     pop      a fingertip on phone glass — chat messages appearing                        ← 704862
+     count    a mechanical tally counter — numbers counting up                            ← 664698
+     key      laptop keys — the typing in the cold open                                   ← 346589
+     stamp    a traditional rubber stamp — "사용 불가"                                     ← 470710
+     chime    a wine glass, tapped twice — audience vote (O / X); once under "제출"         ← 573157
+     shimmer  sand falling — the 19,035 data points moving                                ← 326304
+     boom     real fireworks, far off — S13                                               ← 569846
+     dim      a light switch — blackout (B)                                               ← 440499 · 788643
+     paper    an envelope slid across a desk — report / proposal pages                    ← 444431
+     bloom    the bowl struck once more, then sung — "감사합니다"                           ← 421829 · 202004
+   Beds (very low, only where the scene is a real place): rain ← 200273 · a Seoul street market (S11–S12) ← 405399
+   Mix: every voice passes a gentle 2.2 kHz dip (−3.5 dB) so cues never sit on top of speech intelligibility.
 */
 (function () {
   'use strict';
@@ -214,10 +221,10 @@
     },
   };
   /* ---------- recorded voices: Freesound clips from js/sfx_bank.js (all CC0) ---------- */
-  // The bank is base64 MP3 inside a script (a file:// page cannot fetch audio). It is decoded once, on the
-  // first key press, into AudioBuffers shared by every context. Each voice returns false when its clip
-  // is missing, and the synthesized voice above plays instead.
-  const BANK = {};
+  // The bank is base64 MP3 inside a script (a file:// page cannot fetch audio). It is decoded once, at page
+  // load, into AudioBuffers shared by every context. Clips play dry and at their recorded speed (small ±4 %
+  // variations only). A voice returns false when its clip is missing; the synthesized voice plays instead.
+  const BANK = {}, PK = {};
   let bankP = null, useSamples = true;
   const META = () => window.SFX_META || {};
   function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
@@ -233,19 +240,29 @@
     for (let ch = 0; ch < b.numberOfChannels; ch++) o.getChannelData(ch).set(b.getChannelData(ch).subarray(a, a + n));
     return o;
   }
-  function reversed(c, b) { const o = c.createBuffer(1, b.length, b.sampleRate), s = b.getChannelData(0), r = o.getChannelData(0); for (let i = 0, n = s.length; i < n; i++) r[i] = s[n - 1 - i]; return o; }
+  // where the loudest moment of a clip is (s) — used to land a page turn's flap on the crossfade
+  function peakAt(b) { const d = b.getChannelData(0); let m = 0, at = 0; for (let i = 0; i < d.length; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > m) { m = v; at = i; } } return at / b.sampleRate; }
   function loadBank(c) {
     if (bankP) return bankP;
     const src = window.SFX_BANK;
     if (!src || !window.atob) return (bankP = Promise.resolve(false));
-    bankP = Promise.all(Object.keys(src).map(k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); }, () => {})))
-      .then(() => { if (BANK.whoosh) BANK.whooshRev = reversed(c, BANK.whoosh); return Object.keys(BANK).length > 0; });
+    bankP = Promise.all(Object.keys(src).map(k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); PK[k] = peakAt(BANK[k]); }, () => {})))
+      .then(() => Object.keys(BANK).length > 0);
     return bankP;
   }
   const has = (...ns) => useSamples && ns.every(n => BANK[n]);
   const lv = o => (o.level != null ? o.level : 1);
-  const pick = (base, n) => base + (1 + Math.floor(Math.random() * n));
-  // play one clip: rate, gain, off (s into the clip), dur (s, with fades), send (reverb), lp/hp (Hz), loop
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const lastTake = {};
+  // rotate between the takes of one sound (name1…nameN) without playing the same take twice in a row
+  function take(base, n, pool) {
+    const have = (pool || Array.from({ length: n }, (_, i) => base + (i + 1))).filter(k => BANK[k]);
+    if (!useSamples || !have.length) return null;
+    let k = have[Math.floor(Math.random() * have.length)];
+    if (have.length > 1 && k === lastTake[base]) k = have[(have.indexOf(k) + 1) % have.length];
+    lastTake[base] = k; return k;
+  }
+  // play one clip, dry: rate, gain, off (s into the clip), dur (s, with fades), lp/hp (Hz), loop
   function clip(g, name, t, o) {
     const b = BANK[name]; if (!b) return null;
     const c = g.c, s = c.createBufferSource(); s.buffer = b;
@@ -253,103 +270,152 @@
     let n = s;
     if (o.hp) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = o.hp; n.connect(f); n = f; }
     if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n.connect(f); n = f; }
-    const e = c.createGain(), pk = Math.max(0.0002, Math.min(0.8, o.gain)), off = o.off || 0;
+    const e = c.createGain(), pk = Math.max(0.0002, Math.min(0.8, o.gain)), off = Math.max(0, o.off || 0);
     const d = o.dur || (b.duration - off) / r;
     if (o.loop) { s.loop = true; s.loopStart = 0; s.loopEnd = b.duration; }
     const fi = Math.min(o.fadeIn || 0, d * 0.45), fo = Math.min(o.fadeOut || 0, d * 0.5);
     if (fi) { e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(pk, t + fi); } else e.gain.setValueAtTime(pk, t);
     if (fo) { e.gain.setValueAtTime(pk, t + d - fo); e.gain.exponentialRampToValueAtTime(0.0001, t + d); }
-    n.connect(e); out(g, e, o.send || 0);
+    n.connect(e); out(g, e, 0);
     s.start(t, off); s.stop(t + d + 0.03);
     return { s, e, d };
   }
-  // the glass is tuned at 894 Hz; notes are reached by playback rate
-  const GLASS = 894, BOWL_ACT = [0.786, 0.882, 1.049, 1.177]; // bowl (280 Hz) → A3 B3 D4 E4, all in D major pentatonic
-  // a whoosh both ways: the reversed clip swells in, the forward clip falls away
-  function swoosh(g, t, swell, gain, rate, send) {
-    const rv = BANK.whooshRev, w = Math.max(0.12, swell);
-    clip(g, 'whooshRev', t, { off: Math.max(0, rv.duration - w * rate), rate, gain, send, fadeIn: Math.min(0.08, w * 0.3) });
-    clip(g, 'whoosh', t + w, { rate, gain, send });
+  // start a clip so that its loudest moment lands at time `land` (never before t)
+  function landed(g, name, t, land, o) {
+    const at = land - (PK[name] || 0);
+    return clip(g, name, Math.max(t, at), Object.assign({}, o, { off: Math.max(0, t - at) }));
   }
-  const LV = { // clip gains, matched by presentation_src/tools/sfx_levels.mjs to the synthesized mix the deck was tuned with
-    tick: 0.065, tap: 0.042, whoosh: 0.2, pen: 0.065, key: 0.2, count: 0.057, stamp: 0.6, glass: 0.24, step: 0.2, thump: 0.08,
-    sand: 0.088, boom: 0.185, rain: 0.15, sw: 0.24, bowl: 0.4, sing: 0.24, paper: 0.095, pop: 0.09, hum: 0.07,
+  const GLASS_UP = 1.122, GLASS_DOWN = 0.891; // ± a whole tone: the glass is only nudged, never re-pitched far
+  const BOWL_ACT = [0.786, 0.882, 1.049, 1.177]; // bowl (280 Hz) → A3 B3 D4 E4, one step up per act
+  // clip gains (before the master), set with presentation_src/tools/sfx_levels.mjs against the mix the deck was tuned with
+  const LV = {
+    tick: 0.05, tap: 0.05, click: 0.09, turn: 0.24, pen: 0.065, chart: 0.09, write: 0.067, place: 0.1, photo: 0.12, device: 0.11, map: 0.08,
+    mark: 0.036, bar: 0.05, check: 0.085, dot: 0.035, flip: 0.12, pop: 0.09, count: 0.07, key: 0.16, stamp: 0.6,
+    glass: 0.24, sand: 0.088, boom: 0.185, rain: 0.15, market: 0.09, sw: 0.24, bowl: 0.4, sing: 0.24, paper: 0.095,
   };
   const SMP = {
-    tick(g, t, o) { if (!has('tick')) return false; clip(g, 'tick', t, { rate: o.pitch || 1, gain: LV.tick * lv(o), send: 0.08 }); },
-    tap(g, t) { if (!has('tap')) return false; clip(g, 'tap', t, { gain: LV.tap, send: 0.06, lp: 7000 }); },
-    whoosh(g, t, o) {
-      if (!has('whoosh', 'whooshRev')) return false;
-      const d = o.dur || 1.0, back = !!o.back;
-      swoosh(g, t, Math.max(0.2, Math.min(0.6, d * 0.4)), LV.whoosh * lv(o), back ? 0.82 : 1, 0.3);
+    tick(g, t, o) { if (!has('tick')) return false; clip(g, 'tick', t, { rate: o.pitch || 1, gain: LV.tick * lv(o) }); },
+    tap(g, t) { if (!has('click')) return false; clip(g, 'click', t, { rate: rnd(0.97, 1.03), gain: LV.tap }); },
+    click(g, t, o) { if (!has('click')) return false; clip(g, 'click', t, { rate: rnd(0.97, 1.03), gain: LV.click * lv(o) }); },
+    // scene change: a page turn whose flap lands where the two scenes cross (≈0.4 s; back-steps are quicker and softer)
+    turn(g, t, o) {
+      const dark = !!o.dark, back = !!o.back;
+      const k = take('turn', 6, dark ? ['turn3', 'turn4', 'turn6'] : ['turn1', 'turn2', 'turn5']); if (!k) return false;
+      landed(g, k, t, t + (back ? 0.24 : 0.4), { gain: LV.turn * lv(o) * (back ? 0.55 : 1) * (dark ? 0.85 : 1), lp: dark ? 7000 : 0, rate: rnd(0.97, 1.03) });
+    },
+    whoosh(g, t, o) { return SMP.turn(g, t, o); }, // older name for the scene-change cue
+    act(g, t, o) {
+      if (!has('bowl')) return false;
+      const n = Math.max(0, Math.min(3, o.n || 0)), k = take('turn', 6, ['turn3', 'turn4', 'turn6']);
+      if (k) landed(g, k, t, t + 0.3, { gain: LV.turn * 0.6, lp: 7000 });   // the page turns…
+      clip(g, 'bowl', t + 0.45, { rate: BOWL_ACT[n], gain: LV.bowl });        // …and the bowl is struck as the numeral rises
     },
     pen(g, t, o) {
       if (!has('pen')) return false;
       const d = Math.min(3, Math.max(0.4, o.dur || 1.2)), room = Math.max(0, Math.min(3.8, BANK.pen.duration) - d);
-      clip(g, 'pen', t, { off: Math.random() * room, dur: d, fadeIn: 0.05, fadeOut: 0.14, gain: LV.pen, send: 0.12 });
-      if (BANK.tick) clip(g, 'tick', t + d - 0.03, { rate: 1.2, gain: LV.tick * 0.4, send: 0.06 }); // the pencil lifts
+      clip(g, 'pen', t, { off: Math.random() * room, dur: d, fadeIn: 0.05, fadeOut: 0.14, gain: LV.pen * lv(o) });
+      if (BANK.tick) clip(g, 'tick', t + d - 0.03, { rate: 1.1, gain: LV.tick * 0.4 }); // the pencil lifts
     },
-    key(g, t) { if (!has('key1')) return false; clip(g, BANK.key4 ? pick('key', 4) : 'key1', t, { rate: 0.94 + Math.random() * 0.12, gain: LV.key, send: 0.05 }); },
-    count(g, t, o) { if (!has('count1')) return false; clip(g, BANK.count3 ? pick('count', 3) : 'count1', t, { rate: 0.85 + (o.p || 0) * 0.5, gain: LV.count, send: 0.04 }); },
-    stamp(g, t) { if (!has('stamp')) return false; clip(g, 'stamp', t, { gain: LV.stamp, send: 0.18 }); },
-    chime(g, t, o) {
+    chart(g, t, o) { // chart lines and arrows: the same pencil, a little quieter, no lift
+      if (!has('pen')) return false;
+      const d = Math.min(3, Math.max(0.35, o.dur || 0.8)), room = Math.max(0, Math.min(3.8, BANK.pen.duration) - d);
+      clip(g, 'pen', t, { off: Math.random() * room, dur: d, fadeIn: 0.04, fadeOut: Math.min(0.2, d * 0.3), gain: LV.chart * lv(o) });
+    },
+    write(g, t, o) {
+      const k = take('write', 4); if (!k) return false;
+      const d = Math.min(BANK[k].duration, Math.max(0.4, (o.dur || 1) * 0.7));
+      clip(g, k, t, { dur: d, fadeOut: Math.min(0.25, d * 0.4), gain: LV.write * lv(o), rate: rnd(0.96, 1.04) });
+    },
+    place(g, t, o) { const k = take('place', 3); if (!k) return false; clip(g, k, t, { gain: LV.place * lv(o), rate: rnd(0.96, 1.04) }); },
+    photo(g, t, o) { if (!has('photo')) return false; clip(g, 'photo', t, { gain: LV.photo * lv(o), rate: rnd(0.96, 1.04) }); },
+    device(g, t, o) { if (!has('device')) return false; clip(g, 'device', t, { gain: LV.device * lv(o) }); },
+    map(g, t, o) { if (!has('map')) return false; clip(g, 'map', t, { gain: LV.map * lv(o) }); },
+    mark(g, t, o) {
+      const k = take('mark', 2); if (!k) return false;
+      const d = Math.min(BANK[k].duration, Math.max(0.4, o.dur || 1));
+      clip(g, k, t, { dur: d, fadeOut: Math.min(0.25, d * 0.3), gain: LV.mark * lv(o) });
+    },
+    bar(g, t, o) { const k = take('bar', 2); if (!k) return false; clip(g, k, t, { gain: LV.bar * lv(o), rate: rnd(0.96, 1.04) }); },
+    check(g, t, o) { const k = take('check', 2); if (!k) return false; clip(g, k, t, { gain: LV.check * lv(o), rate: rnd(0.97, 1.03) }); },
+    flip(g, t, o) { if (!has('flip')) return false; clip(g, 'flip', t, { gain: LV.flip * lv(o) }); },
+    dots(g, t, o) { // pencil dots, one after another, across the reveal
+      if (!has('tick')) return false;
+      const c = o.n || 8, n = c <= 12 ? Math.max(3, Math.min(8, c)) : Math.max(6, Math.min(9, Math.round(c / 8))), d = Math.max(0.3, (o.dur || 1) * 0.85);
+      for (let i = 0; i < n; i++) clip(g, 'tick', t + (i / n) * d + rnd(0, 0.03), { rate: rnd(0.9, 1.15), gain: LV.dot * rnd(0.6, 1) });
+    },
+    pop(g, t, o) { const k = take('msg', 3); if (!k) return false; clip(g, k, t, { gain: LV.pop * lv(o), rate: rnd(0.97, 1.03) }); },
+    key(g, t) { const k = take('key', 4); if (!k) return false; clip(g, k, t, { rate: rnd(0.96, 1.04), gain: LV.key }); },
+    count(g, t) { const k = take('count', 3); if (!k) return false; clip(g, k, t, { rate: rnd(0.97, 1.03), gain: LV.count }); },
+    stamp(g, t) { if (!has('stamp')) return false; clip(g, 'stamp', t, { gain: LV.stamp }); },
+    chime(g, t, o) { // the glass, tapped twice: up a tone for O, down a tone for X
       if (!has('glass')) return false;
-      (o.notes || [PENTA[3], PENTA[5]]).forEach((f, i) => clip(g, 'glass', t + i * 0.11, { rate: f / GLASS, gain: LV.glass, send: 0.45 }));
+      const ns = o.notes || [1, 2], up = ns[1] >= ns[0];
+      clip(g, 'glass', t, { gain: LV.glass }); clip(g, 'glass', t + 0.11, { rate: up ? GLASS_UP : GLASS_DOWN, gain: LV.glass * 0.9 });
     },
+    // evidence / progress steps: a pencil check mark each; the step that could not be measured is only a tap of the pencil
     step(g, t, o) {
-      if (o.muted) { if (!has('thump')) return false; clip(g, 'thump', t, { rate: 0.85, gain: LV.thump, lp: 900, send: 0.2 }); return; }
-      if (!has('glass')) return false;
-      clip(g, 'glass', t, { rate: PENTA[(o.i || 0) + 1] / GLASS, gain: LV.step, send: 0.5 });
+      if (o.muted) { if (!has('tap')) return false; clip(g, 'tap', t, { rate: 0.9, gain: LV.tick * 1.8 }); return; }
+      return SMP.check(g, t, o);
     },
     shimmer(g, t, o) {
       if (!has('sand')) return false;
       const d = Math.min(4, o.dur || 2.6);
-      clip(g, 'sand', t, { off: Math.random() * Math.max(0, BANK.sand.duration - d - 0.05), dur: d, fadeIn: d * 0.35, fadeOut: d * 0.45, gain: LV.sand, send: 0.3 });
+      clip(g, 'sand', t, { off: Math.random() * Math.max(0, BANK.sand.duration - d - 0.05), dur: d, fadeIn: d * 0.35, fadeOut: d * 0.45, gain: LV.sand });
     },
     boom(g, t, o) {
-      if (!has('boom1')) return false;
-      const dist = 0.05 + Math.random() * 0.25;
-      clip(g, BANK.boom3 ? pick('boom', 3) : 'boom1', t + dist, { rate: 0.92 + Math.random() * 0.12, gain: LV.boom * lv(o), lp: 6000, send: 0.55 });
+      const k = take('boom', 3); if (!k) return false;
+      clip(g, k, t + rnd(0.05, 0.3), { rate: rnd(0.96, 1.04), gain: LV.boom * lv(o), lp: 6000 });
     },
     rain(g, t, o) { // finite version (sound board); the live bed is Sound.ambience
       if (!has('rain')) return false;
-      clip(g, 'rain', t, { dur: o.dur || 4, fadeIn: 1, fadeOut: 1, gain: LV.rain, loop: true, send: 0.2 });
+      clip(g, 'rain', t, { dur: o.dur || 4, fadeIn: 1, fadeOut: 1, gain: LV.rain * lv(o), loop: true });
     },
-    dim(g, t, o) { const n = o.down !== false ? 'off' : 'on'; if (!has(n)) return false; clip(g, n, t, { gain: LV.sw, send: 0.12 }); },
+    market(g, t, o) { // finite version (sound board); the live bed is Sound.ambience
+      if (!has('market')) return false;
+      clip(g, 'market', t, { dur: o.dur || 5, fadeIn: 1, fadeOut: 1.2, gain: LV.market * lv(o), loop: true, off: Math.random() * 12 });
+    },
+    dim(g, t, o) { const n = o.down !== false ? 'off' : 'on'; if (!has(n)) return false; clip(g, n, t, { gain: LV.sw }); },
     bloom(g, t) {
       if (!has('bowl', 'sing')) return false;
-      clip(g, 'bowl', t, { rate: 1.049, gain: LV.bowl * 0.7, send: 0.45 });     // the bowl, struck one last time on D…
-      clip(g, 'sing', t + 0.25, { rate: 0.909, gain: LV.sing, send: 0.5 });     // …and made to sing (rim rubbed), D4
+      clip(g, 'bowl', t, { rate: 1.049, gain: LV.bowl * 0.7 });     // the bowl, struck one last time on D…
+      clip(g, 'sing', t + 0.25, { rate: 0.909, gain: LV.sing });     // …and made to sing (rim rubbed)
     },
-    act(g, t, o) {
-      if (!has('bowl', 'whoosh', 'whooshRev')) return false;
-      const n = Math.max(0, Math.min(3, o.n || 0)), rv = BANK.whooshRev, w = 0.45;
-      clip(g, 'whooshRev', t, { off: Math.max(0, rv.duration - w), gain: LV.whoosh * 0.55, send: 0.4, fadeIn: 0.1 }); // air drawn in…
-      clip(g, 'bowl', t + w, { rate: BOWL_ACT[n], gain: LV.bowl, send: 0.4 });                                        // …the bowl is struck
-    },
-    paper(g, t, o) { if (!has('paper')) return false; clip(g, 'paper', t, { gain: LV.paper * lv(o), send: 0.15 }); },
-    pop(g, t, o) { if (!has('pop')) return false; clip(g, 'pop', t, { rate: o.pitch || 1, gain: LV.pop * lv(o), send: 0.15 }); },
+    paper(g, t, o) { if (!has('paper')) return false; clip(g, 'paper', t, { gain: LV.paper * lv(o) }); },
+    // "제출": the submit button clicked, then the glass once
     send(g, t) {
-      if (!has('whoosh', 'whooshRev', 'glass')) return false;
-      swoosh(g, t, 0.16, LV.whoosh * 0.6, 1.5, 0.3);
-      SMP.chime(g, t + 0.24, { notes: [PENTA[4], PENTA[6]] });
+      if (!has('click', 'glass')) return false;
+      clip(g, 'click', t, { gain: LV.click }); clip(g, 'glass', t + 0.14, { gain: LV.glass * 0.85 });
     },
-    plot(g, t, o) { // the views curve, heard: a crystal glass hum whose pitch follows the data (one octave)
-      if (!has('hum')) return false;
-      const c = g.c, d = Math.max(0.6, o.dur || 2), vals = o.vals || [0, 1, 0.2, 0.8, 0.1];
-      const mx = Math.max.apply(null, vals) || 1, n = 64, curve = new Float32Array(n);
-      for (let k = 0; k < n; k++) { const u = (k / (n - 1)) * (vals.length - 1), i = Math.floor(u), r = u - i, v = vals[i] + ((vals[i + 1] != null ? vals[i + 1] : vals[i]) - vals[i]) * r; curve[k] = 0.5 * Math.pow(2, v / mx); }
-      const h = clip(g, 'hum', t, { dur: d + 0.3, fadeIn: 0.2, fadeOut: 0.4, gain: LV.hum, loop: true, send: 0.5 });
-      h.s.playbackRate.cancelScheduledValues(t); h.s.playbackRate.setValueCurveAtTime(curve, t, d);
+    // S14 views curve: the pencil draws it; its pressure (level) follows the real numbers
+    plot(g, t, o) {
+      if (!has('pen')) return false;
+      const c = g.c, d = Math.max(0.6, Math.min(3.8, o.dur || 2)), vals = o.vals || [0, 1, 0.2, 0.8, 0.1];
+      const mx = Math.max.apply(null, vals) || 1, n = 48, curve = new Float32Array(n);
+      for (let k = 0; k < n; k++) { const u = (k / (n - 1)) * (vals.length - 1), i = Math.floor(u), r = u - i, v = vals[i] + ((vals[i + 1] != null ? vals[i + 1] : vals[i]) - vals[i]) * r; curve[k] = LV.chart * 1.3 * (0.3 + 0.7 * v / mx); }
+      const s = c.createBufferSource(); s.buffer = BANK.pen;
+      const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(curve[0], t + 0.05);
+      e.gain.setValueCurveAtTime(curve, t + 0.06, d - 0.2); e.gain.setValueAtTime(curve[n - 1], t + d - 0.13); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(e); out(g, e, 0); s.start(t, Math.random() * Math.max(0, BANK.pen.duration - d - 0.1)); s.stop(t + d + 0.03);
     },
   };
+  SYN.turn = SYN.whoosh;
   const V = {}, FALLBACK = {};
-  Object.keys(SYN).forEach(k => { V[k] = (g, t, o) => { if (!SMP[k] || SMP[k](g, t, o) === false) { if (useSamples) FALLBACK[k] = (FALLBACK[k] || 0) + 1; SYN[k](g, t, o); } }; });
+  [...new Set(Object.keys(SYN).concat(Object.keys(SMP)))].forEach(k => {
+    V[k] = (g, t, o) => {
+      if (SMP[k] && SMP[k](g, t, o) !== false) return;
+      if (SYN[k]) { if (useSamples) FALLBACK[k] = (FALLBACK[k] || 0) + 1; SYN[k](g, t, o); }
+    };
+  });
 
-  const GAP = { tick: 0.045, count: 0.07, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, pen: 0.2, tap: 0.04, stamp: 0.3, bloom: 2, act: 1.5, paper: 0.15, pop: 0.07, send: 0.6, plot: 0.6 };
+  const GAP = { tick: 0.045, count: 0.07, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, turn: 0.25, pen: 0.2, chart: 0.2, tap: 0.04, click: 0.05, stamp: 0.3,
+    bloom: 2, act: 1.5, paper: 0.15, pop: 0.07, send: 0.6, plot: 0.6, write: 0.15, place: 0.08, photo: 0.2, device: 0.2, map: 0.5, mark: 0.2, bar: 0.1,
+    check: 0.08, flip: 0.3, dots: 0.3 };
+  // small motion sounds step aside for the big ones and never pile up on each other
+  const MAJOR = { turn: 1, whoosh: 1, act: 1, stamp: 1, bloom: 1, send: 1, boom: 1, plot: 1 };
+  const MINOR = { write: 1, place: 1, photo: 1, device: 1, map: 1, mark: 1, bar: 1, chart: 1, flip: 1, dots: 1 };
 
   /* ---------- live context ---------- */
-  let ctx = null, g = null, rainBed = null, rainLevel = 0;
+  let ctx = null, g = null, lastMajor = -9, lastMinor = -9;
   const last = {};
   function setMaster(instant) {
     if (!g) return;
@@ -357,37 +423,42 @@
     g.master.gain.cancelScheduledValues(t);
     if (instant) g.master.gain.setValueAtTime(v, t); else { g.master.gain.setValueAtTime(g.master.gain.value, t); g.master.gain.linearRampToValueAtTime(v, t + 0.25); }
   }
-  // rain bed: the recorded loop when the bank is in, otherwise filtered noise with synthesized drops
-  function ensureRain() {
-    if (!g) return;
-    const smp = useSamples && !!BANK.rain;
-    if (rainBed && rainBed.smp === smp) return;
-    if (rainBed) { // swap in place (the bank finished decoding while the rain was up)
-      const old = rainBed, t = ctx.currentTime; clearTimeout(old.drops);
-      old.e.gain.cancelScheduledValues(t); old.e.gain.setValueAtTime(Math.max(0.0001, old.e.gain.value), t); old.e.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-      try { old.s.stop(t + 1.3); } catch (e) { /* noop */ }
-      rainBed = null;
+  // ambience beds: a recorded loop each (rain, market); rain falls back to filtered noise with synthesized drops
+  const BEDS = { rain: { lv: () => LV.rain, syn: true }, market: { lv: () => LV.market } };
+  const bed = {}, bedLevel = {};
+  function ensureBed(name) {
+    if (!g || !BEDS[name]) return;
+    const smp = useSamples && !!BANK[name], cur = bed[name];
+    if (cur && cur.smp === smp) return;
+    if (cur) { // swap in place (the bank finished decoding while the bed was up)
+      const t = ctx.currentTime; clearTimeout(cur.drops);
+      cur.e.gain.cancelScheduledValues(t); cur.e.gain.setValueAtTime(Math.max(0.0001, cur.e.gain.value), t); cur.e.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      try { cur.s.stop(t + 1.3); } catch (e) { /* noop */ }
+      bed[name] = null;
     }
+    if (!smp && !BEDS[name].syn) return;
     const c = ctx, s = c.createBufferSource(), e = c.createGain(); e.gain.value = 0.0001; s.loop = true;
-    if (smp) { s.buffer = BANK.rain; s.connect(e); out(g, e, 0.2); s.start(); rainBed = { e, s, smp, k: LV.rain, drops: 0 }; return; }
+    if (smp) { s.buffer = BANK[name]; s.connect(e); out(g, e, 0); s.start(0, Math.random() * BANK[name].duration * 0.8); bed[name] = { e, s, smp, k: BEDS[name].lv(), drops: 0 }; return; }
     s.buffer = g.noise;
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
     s.connect(hp); hp.connect(lp); lp.connect(e); out(g, e, 0.25); s.start();
-    rainBed = { e, s, smp, k: 0.05, drops: 0 };
-    const bed = rainBed, drip = () => { // sparse drops on the roof, only while the bed is up
-      if (rainBed !== bed) return;
-      if (rainLevel > 0.05 && on && ctx.state === 'running') { const t = ctx.currentTime + Math.random() * 0.2; noise(g, t, 0.02, [['bandpass', 2400 + Math.random() * 4200, 5]], env(ctx, t, 0.001, 0.012, 0.04 * rainLevel * Math.random()), 0.3); }
-      bed.drops = setTimeout(drip, 60 + Math.random() * 140);
+    const me = bed[name] = { e, s, smp, k: 0.05, drops: 0 };
+    const drip = () => { // sparse drops on the roof, only while the bed is up
+      if (bed[name] !== me) return;
+      const lvl = bedLevel[name] || 0;
+      if (lvl > 0.05 && on && ctx.state === 'running') { const t = ctx.currentTime + Math.random() * 0.2; noise(g, t, 0.02, [['bandpass', 2400 + Math.random() * 4200, 5]], env(ctx, t, 0.001, 0.012, 0.04 * lvl * Math.random()), 0.3); }
+      me.drops = setTimeout(drip, 60 + Math.random() * 140);
     };
     drip();
   }
-  function rainTo(instant) {
-    if (!rainBed) return;
-    const t = ctx.currentTime, v = rainLevel > 0 ? rainBed.k * rainLevel : 0.0001;
-    rainBed.e.gain.cancelScheduledValues(t); rainBed.e.gain.setValueAtTime(Math.max(0.0001, rainBed.e.gain.value), t);
-    rainBed.e.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + (instant ? 0.05 : 2.2));
+  function bedTo(name, instant) {
+    const b = bed[name]; if (!b) return;
+    const t = ctx.currentTime, lvl = bedLevel[name] || 0, v = lvl > 0 ? b.k * lvl : 0.0001;
+    b.e.gain.cancelScheduledValues(t); b.e.gain.setValueAtTime(Math.max(0.0001, b.e.gain.value), t);
+    b.e.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + (instant ? 0.05 : 2.4));
   }
+  const bedsUp = instant => Object.keys(bedLevel).forEach(n => { if (bedLevel[n] > 0) ensureBed(n); bedTo(n, instant); });
 
   const Sound = {
     get on() { return on; },
@@ -398,7 +469,7 @@
       if (!AC) return;
       if (!ctx) {
         try { ctx = new AC({ latencyHint: 'interactive' }); g = graph(ctx); setMaster(true); } catch (e) { ctx = null; return; }
-        loadBank(ctx).then(() => { if (rainLevel > 0) { ensureRain(); rainTo(false); } });
+        loadBank(ctx).then(() => bedsUp(false));
       }
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     },
@@ -407,7 +478,9 @@
       if (!on || !ctx || ctx.state !== 'running' || !V[name]) return;
       const t = ctx.currentTime;
       if (last[name] != null && t - last[name] < (GAP[name] || 0.03)) return;
-      last[name] = t;
+      if (MINOR[name] && (t - lastMajor < 0.5 || t - lastMinor < 0.12)) return;
+      last[name] = t; if (MAJOR[name]) lastMajor = t; if (MINOR[name]) lastMinor = t;
+      if (Sound.onplay) { try { Sound.onplay(name, o || {}); } catch (e) { /* test hook only */ } }
       try { V[name](g, t + 0.008, o || {}); } catch (e) { /* never let sound break the show */ }
     },
     /** cue placed inside a scene timeline: only sounds while the director is actually playing forward
@@ -415,23 +488,24 @@
     tl(name, o) { const D = window.G && G.D; if (D && D.live && !D.ffwd) Sound.cue(name, o); },
     /** timeline callback helper: tl.call(Sound.at('stamp'), null, pos) */
     at(name, o) { return () => Sound.tl(name, o); },
+    /** a looping bed under a scene (rain, market); level 0 fades it out */
     ambience(name, level, instant) {
-      if (name !== 'rain') return;
-      rainLevel = level || 0;
+      if (!BEDS[name]) return;
+      bedLevel[name] = level || 0;
       if (!ctx) return;
-      if (rainLevel > 0) ensureRain();
-      rainTo(instant);
+      if (bedLevel[name] > 0) ensureBed(name);
+      bedTo(name, instant);
     },
-    toggle(v) { on = v == null ? !on : !!v; save(); if (on) Sound.unlock(); setMaster(); if (on && rainLevel) Sound.ambience('rain', rainLevel); return on; },
+    toggle(v) { on = v == null ? !on : !!v; save(); if (on) Sound.unlock(); setMaster(); if (on) bedsUp(false); return on; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); save(); setMaster(); return vol; },
     names: Object.keys(V),
-    /** recorded clips decoded so far (0 until the first key press, or when js/sfx_bank.js is missing) */
+    /** recorded clips decoded so far (0 when js/sfx_bank.js is missing) */
     get clips() { return Object.keys(BANK).length; },
     /** cues that had to fall back to synthesis while in 'samples' mode (should stay empty) */
     get fallbacks() { return Object.assign({}, FALLBACK); },
     /** 'samples' (recorded clips, default) or 'synth' (the synthesized fallback voices) */
     get mode() { return useSamples ? 'samples' : 'synth'; },
-    setMode(m) { useSamples = m !== 'synth'; if (rainLevel > 0 && ctx) { ensureRain(); rainTo(true); } return Sound.mode; },
+    setMode(m) { useSamples = m !== 'synth'; if (ctx) bedsUp(true); return Sound.mode; },
     /** resolves once the clip bank is decoded (true) or known to be unavailable (false) */
     whenLoaded() { if (!ctx) Sound.unlock(); return ctx ? loadBank(ctx) : Promise.resolve(false); },
     /** render a list of [time, name, opts] offline (sound board export / tests); resolves to an AudioBuffer */

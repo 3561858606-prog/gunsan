@@ -271,7 +271,7 @@
     return {
       init(cv) { c = cv; x = c.getContext('2d'); },
       set(spec, instant) {
-        rainT = spec.rain || 0; if (instant) rain = rainT; if (window.Sound) Sound.ambience('rain', rainT, instant);
+        rainT = spec.rain || 0; if (instant) rain = rainT; if (window.Sound) { Sound.ambience('rain', rainT, instant); Sound.ambience('market', spec.market || 0, instant); }
         fw = !!spec.fw; if (fw && !parts.length) nextBurst = 0;
         if (!raf2 && (rainT > 0 || fw || rain > 0.01)) raf2 = requestAnimationFrame(loop);
       },
