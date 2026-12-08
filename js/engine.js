@@ -68,6 +68,7 @@
   /* ---------------- sound (js/sound.js; optional) ---------------- */
   const snd = (n, o) => { if (window.Sound) Sound.cue(n, o); };
   const sndTl = (n, o) => { if (window.Sound) Sound.tl(n, o); };
+  G.Sound_at = (n, o) => () => sndTl(n, o); // timeline-safe cue (sounds only while playing forward)
 
   /* ---------------- timeline reveal helpers ---------------- */
   const R = {
@@ -177,7 +178,7 @@
         cur = target; render(); el.style.strokeDasharray = 'none'; Object.assign(el.style, { stroke: look.stroke, strokeWidth: look.strokeWidth, opacity: o }); opac = o; return;
       }
       if (spec.draw || opac < 0.05) {
-        if (D.dir > 0) snd('pen', { dur });
+        if (D.dir > 0 && !spec.quiet) snd('pen', { dur });
         cur = target; render();
         let L = 0; for (let i = 1; i < cur.length; i++) L += Math.hypot(cur[i][0] - cur[i - 1][0], cur[i][1] - cur[i - 1][1]);
         L = Math.max(L, 1);
@@ -269,15 +270,19 @@
     sc.tl = tl;
   }
   function labelTime(sc, k) { return sc.tl.labels['b' + k] != null ? sc.tl.labels['b' + k] : sc.tl.duration(); }
-  function applyBeat(sc, k, instant, dir) {
-    D.dir = instant ? 0 : dir;
-    const th = resolve(sc.theme, k); if (th && th !== G.curTheme) theme(th, instant);
-    const lb = !!resolve(sc.lb, k); if (lb !== G.curLB) { letterbox(lb, instant); G.curLB = lb; }
+  function applyLW(sc, k, instant) {
     const ln = resolve(sc.line, k); if (ln !== undefined && (ln !== D.lastLine || instant)) { Line.to(typeof ln === 'function' ? ln() : ln, instant); D.lastLine = ln; }
     if (window.World) {
       const wd = resolve(sc.world, k); World.set(wd || { layout: 'off' }, instant);
       const fx = resolve(sc.fx, k); FX.set(fx || {}, instant);
     }
+  }
+  function applyBeat(sc, k, instant, dir, defer) {
+    D.dir = instant ? 0 : dir;
+    const th = resolve(sc.theme, k); if (th && th !== G.curTheme) theme(th, instant);
+    const lb = !!resolve(sc.lb, k); if (lb !== G.curLB) { letterbox(lb, instant); G.curLB = lb; }
+    if (defer) defer.call(() => { const d = D.dir; D.dir = dir; applyLW(sc, k, false); D.dir = d; }, null, CARD_HOLD - 0.15);
+    else applyLW(sc, k, instant);
     try { sc.on && sc.on.call(sc, k, instant, dir); } catch (e) { console.error('[scene on]', sc.id, e); }
     hud(sc, k);
     if (G.ready) { $('#resume').classList.remove('on'); save(); }
@@ -292,7 +297,7 @@
   }
   function finishMotion() {
     let did = false; D.ffwd = true;
-    if (D.busy && D.busy.progress() < 1) { D.busy.progress(1); D.busy = null; }
+    if (D.busy && D.busy.progress() < 1) { D.busy.progress(1); D.busy = null; did = true; }
     if (D.tw && D.tw.progress() < 1) { D.tw.progress(1); D.tw = null; did = true; }
     if (did) {
       Line.finish();
@@ -302,6 +307,28 @@
     D.ffwd = false; D.live = false;
     return did;
   }
+  /* ---------------- transitions ----------------
+     One family only — a focus pull: the outgoing scene settles back and softens (scale .985, blur 6),
+     the incoming one arrives from slightly near and sharpens (scale 1.012, blur 8 → 0, power3.out).
+     Blur only on q-high; no scale on q-safe or with prefers-reduced-motion (then: a plain crossfade).
+     Act boundaries (Ⅰ–Ⅳ, walking forward) get a card: the numeral, the act name and the 한 줄 drawn
+     between them; the same line then travels into the new scene. */
+  const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  G.rm = RM;
+  const CARD_HOLD = 2.05;
+  const ACTS = { 'Ⅰ': ['왜 수도권인가', '문헌으로 본 수도권 집중'], 'Ⅱ': ['군산', '산업 충격 이후의 도시'], 'Ⅲ': ['직접행동', '2026. 11. 14. — 12. 8.'], 'Ⅳ': ['성찰', '어디까지 말할 수 있나'] };
+  function actOf(sc) { const m = /^([ⅠⅡⅢⅣ])/.exec((sc && sc.act) || ''); return m ? m[1] : null; }
+  function actCard(num) {
+    const el = $('#actcard'), a = ACTS[num];
+    el.replaceChildren(h('div.num', num), h('div.name', a[0]), h('div.sub', a[1]));
+    const y = RM ? 0 : 16, tl = gsap.timeline();
+    tl.set(el, { autoAlpha: 1 });
+    tl.fromTo(el.children, { autoAlpha: 0, y }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.14 }, 0.45);
+    tl.call(() => Line.to({ pts: Shape.h(900, 1020, 566), draw: true, quiet: true, dur: 0.7, ease: 'power3.out', o: 0.9, c: $('#app').dataset.tone === 'light' ? '#15181B' : '#ECE7DC' }), null, 0.62);
+    tl.to(el.children, { autoAlpha: 0, y: RM ? 0 : -8, duration: 0.45, ease: 'power2.in', stagger: 0.04 }, CARD_HOLD - 0.55);
+    tl.set(el, { autoAlpha: 0 });
+    return tl;
+  }
   function go(i, beat, opts) {
     opts = opts || {};
     i = Math.max(0, Math.min(D.list.length - 1, i));
@@ -310,35 +337,49 @@
     const k = beat === 'last' ? sc.beats.length - 1 : Math.max(0, Math.min(sc.beats.length - 1, beat || 0));
     if (D.tw) { D.tw.kill(); D.tw = null; } D.live = false;
     if (D.busy) { D.busy.progress(1); D.busy = null; }
-    if (prev && prev !== sc && !opts.instant) snd('whoosh', opts.back ? { back: true, level: 0.6, dur: 0.8 } : { dur: (sc.xfade != null ? sc.xfade : 0.75) + 0.45 });
-    if (prev && prev !== sc) {
+    const change = prev && prev !== sc;
+    const num = change && opts.seq && !opts.instant && !opts.back ? actOf(sc) : null;
+    const card = num && num !== actOf(prev) ? num : null;
+    const blur = G.q === 'high' && !RM, depth = G.q !== 'safe' && !RM;
+    const xf = sc.xfade != null ? sc.xfade : 0.75;
+    if (change && !opts.instant) {
+      if (card) snd('act', { n: 'ⅠⅡⅢⅣ'.indexOf(card) });
+      else snd('whoosh', opts.back ? { back: true, level: 0.6, dur: 0.8 } : { dur: xf + 0.45 });
+    }
+    const bt = change && !opts.instant ? gsap.timeline() : null;
+    if (change) {
       try { prev.leave && prev.leave.call(prev); } catch (e) { console.error(e); }
       const pel = prev.el, ptl = prev.tl;
       gsap.killTweensOf(pel);
-      if (opts.instant) { gsap.set(pel, { autoAlpha: 0 }); ptl.pause(); }
-      else D.busy = gsap.to(pel, { autoAlpha: 0, duration: (sc.xfade != null ? sc.xfade : 0.75), ease: 'power2.inOut', onComplete: () => { ptl.pause(); } });
+      if (opts.instant) { gsap.set(pel, { autoAlpha: 0, clearProps: 'transform,filter' }); ptl.pause(); }
+      else bt.fromTo(pel, { scale: 1, filter: 'blur(0px)' }, { autoAlpha: 0, scale: depth ? 0.985 : 1, filter: blur ? 'blur(6px)' : 'blur(0px)', duration: opts.back ? xf * 0.75 : xf, ease: 'power2.in',
+        onComplete: () => { ptl.pause(); gsap.set(pel, { clearProps: 'transform,filter' }); } }, 0);
+      if (card) bt.add(actCard(card), 0);
     }
+    if (bt) D.busy = bt;
     D.i = i; D.beat = k;
     const instant = !!opts.instant || opts.back || k > 0;
     if (instant) sc.tl.seek(labelTime(sc, k), false);
     else sc.tl.seek(0, true);
     gsap.killTweensOf(sc.el);
-    if (opts.instant) gsap.set(sc.el, { autoAlpha: 1 });
-    else gsap.fromTo(sc.el, { autoAlpha: prev === sc ? 1 : 0 }, { autoAlpha: 1, duration: 0.7, delay: prev === sc ? 0 : (sc.xdelay != null ? sc.xdelay : 0.25), ease: 'power2.out' });
+    const delay = card ? CARD_HOLD - 0.25 : (sc.xdelay != null ? sc.xdelay : 0.25);
+    if (opts.instant) gsap.set(sc.el, { autoAlpha: 1, clearProps: 'transform,filter' });
+    else if (!change) gsap.fromTo(sc.el, { autoAlpha: 1 }, { autoAlpha: 1, duration: 0.01 });
+    else gsap.fromTo(sc.el, { autoAlpha: 0, scale: depth ? (opts.back ? 0.99 : 1.012) : 1, filter: blur ? 'blur(8px)' : 'blur(0px)' },
+      { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.0, delay, ease: 'power3.out', clearProps: 'transform,filter' });
     if (!instant) {
-      const delay = sc.xdelay != null ? sc.xdelay : 0.25;
       sc.tl.seek(0, true);
       const t0 = labelTime(sc, 0);
       if (t0 > 0) D.tw = sc.tl.tweenFromTo(0, t0, { delay, ease: 'none', onStart: () => { D.live = true; }, onComplete: () => { D.tw = null; D.live = false; } });
     }
-    applyBeat(sc, k, !!opts.instant, opts.back ? -1 : 1);
+    applyBeat(sc, k, !!opts.instant, opts.back ? -1 : 1, card ? bt : null);
   }
   function next() {
     if (Overlay.anyOpen()) return;
     if (finishMotion()) return;
     const sc = D.sc;
     if (D.beat < sc.beats.length - 1) { D.beat++; snd('tick'); playTo(sc, D.beat); applyBeat(sc, D.beat, false, 1); }
-    else if (D.i < D.list.length - 1 && !sc.terminal) go(D.i + 1, 0);
+    else if (D.i < D.list.length - 1 && !sc.terminal) go(D.i + 1, 0, { seq: true });
   }
   function prev() {
     if (Overlay.anyOpen()) return;
@@ -435,14 +476,14 @@
         h('div', { text: '2026. 12. 8. 최종 보고서 기준 · 발표 요약', style: { fontSize: 'clamp(16px,2vw,24px)', color: '#E2A93B' } }),
         h('div', { text: b.ko, style: { fontSize: 'clamp(20px,3vw,36px)', lineHeight: 1.55, margin: '4vh 0', wordBreak: 'keep-all' } }),
         h('div', { text: '출처 · ' + b.src, style: { fontSize: 'clamp(14px,1.7vw,20px)' } })),
-        h('div.cap', '원문은 개인정보 보호를 위해 비공개 · ESC 닫기'));
+        h('div.cap', '보고서 원문은 개인정보 보호를 위해 비공개 · ESC 닫기'));
       v.classList.add('on');
     },
     openPage(p) { this.list = null; this.page = Math.max(1, Math.min(19, +p || 1)); this.show(); },
     openImg(src, cap) { this.list = [{ src, cap }]; this.page = 0; this.show(); },
     show() {
       const v = $('#viewer'); v.innerHTML = '';
-      const it = this.list ? this.list[this.page] : { src: 'media/report/p' + this.page + '.webp', cap: '단계 보고서 공개본 · 개인정보 제외 (2026. 12. 6.) ' + this.page + ' / 19쪽 · ← → 넘기기 · ESC 닫기' };
+      const it = this.list ? this.list[this.page] : { src: 'media/report/p' + this.page + '.webp', cap: '최종 보고서(2026. 12. 8.) ' + this.page + ' / 19쪽 · ← → 넘기기 · ESC 닫기' };
       v.appendChild(img(it.src)); v.appendChild(h('div.cap', it.cap || ''));
       if (!this.list) {
         v.appendChild(h('div.nav', { style: { left: '10px' }, onclick: e => { e.stopPropagation(); this.step(-1); } }, '‹'));

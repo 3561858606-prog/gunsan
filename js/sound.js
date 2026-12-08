@@ -18,6 +18,12 @@
      dim     low breath — blackout on/off
      tap     small click — buttons, overview, viewer
      bloom   warm chord — the closing "감사합니다"
+     act     felt-bowl stinger — act cards Ⅰ–Ⅳ (the root climbs D → E → F# → A across the talk)
+     paper   a sheet sliding onto the desk — report / proposal pages entering
+     pop     soft bubble — chat messages appearing (S17)
+     send    small rising glass — "제출" (S18, 12. 8.)
+     plot    the data, heard — a faint sine that follows the Instagram views curve while it draws (S14)
+   Mix: every voice passes a gentle 2 kHz dip (−3.5 dB) so cues never sit on top of speech intelligibility.
 */
 (function () {
   'use strict';
@@ -44,9 +50,12 @@
     g.comp = c.createDynamicsCompressor();
     g.comp.threshold.value = -20; g.comp.knee.value = 12; g.comp.ratio.value = 3.5; g.comp.attack.value = 0.004; g.comp.release.value = 0.3;
     g.comp.connect(g.master); g.master.connect(out || c.destination);
-    g.dry = c.createGain(); g.dry.connect(g.comp);
+    // speech-safe dip: cues give way where the presenter's consonants live
+    g.eq = c.createBiquadFilter(); g.eq.type = 'peaking'; g.eq.frequency.value = 2200; g.eq.Q.value = 0.7; g.eq.gain.value = -3.5;
+    g.eq.connect(g.comp);
+    g.dry = c.createGain(); g.dry.connect(g.eq);
     g.verb = c.createConvolver(); g.verb.buffer = impulse(c, 2.6, 3.2);
-    const wet = c.createGain(); wet.gain.value = 0.55; g.verb.connect(wet); wet.connect(g.comp);
+    const wet = c.createGain(); wet.gain.value = 0.55; g.verb.connect(wet); wet.connect(g.eq);
     g.noise = noiseBuf(c, 2.5);
     return g;
   }
@@ -164,8 +173,44 @@
         });
       });
     },
+    act(g, t, o) {
+      const c = g.c, root = [146.83, 164.81, 185, 220][Math.max(0, Math.min(3, o.n || 0))];
+      // a breath of air leading in, then a struck felt bowl: root + fifth + octave, slightly detuned
+      const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.06, t + 0.42); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+      const f = noise(g, t, 0.62, [['lowpass', 300]], e, 0.5)[0].node; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.5);
+      const s = t + 0.45;
+      [[1, 0.075, 'sine'], [1.5, 0.03, 'sine'], [2, 0.026, 'triangle'], [3.01, 0.008, 'sine']].forEach(([m, p, type]) =>
+        [-4, 4].forEach(ct => tone(g, s, type, root * m * Math.pow(2, ct / 1200), root * m * Math.pow(2, ct / 1200), 0.012, 2.6 / Math.sqrt(m), p, 0.75)));
+      tone(g, s, 'sine', 92, 48, 0.004, 0.42, 0.09, 0.2, 0.3); // soft floor thump
+    },
+    paper(g, t, o) {
+      const l = o.level != null ? o.level : 1, d = 0.36;
+      const e = g.c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.11 * l, t + 0.05); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      const f = noise(g, t, d, [['bandpass', 2400, 0.8], ['highpass', 500]], e, 0.2)[0].node;
+      f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(900, t + d);
+      tone(g, t + d - 0.06, 'sine', 140, 70, 0.003, 0.14, 0.06 * l, 0.1, 0.12); // it lands
+    },
+    pop(g, t, o) {
+      const p = o.pitch || 1, l = o.level != null ? o.level : 1;
+      tone(g, t, 'sine', 1250 * p, 620 * p, 0.002, 0.09, 0.07 * l, 0.25, 0.05);
+      noise(g, t, 0.02, [['bandpass', 4200 * p, 2]], env(g.c, t, 0.001, 0.01, 0.05 * l), 0.1);
+    },
+    send(g, t) {
+      tone(g, t, 'sine', 587.33, 880, 0.01, 0.22, 0.05, 0.4, 0.16);
+      const e = g.c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.04, t + 0.12); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      const f = noise(g, t, 0.4, [['bandpass', 1200, 1]], e, 0.4)[0].node; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.35);
+      V.chime(g, t + 0.24, { notes: [PENTA[4], PENTA[6]] });
+    },
+    plot(g, t, o) {
+      const c = g.c, d = Math.max(0.6, o.dur || 2), vals = o.vals || [0, 1, 0.2, 0.8, 0.1];
+      const mx = Math.max.apply(null, vals) || 1, n = 64, curve = new Float32Array(n);
+      for (let k = 0; k < n; k++) { const u = (k / (n - 1)) * (vals.length - 1), i = Math.floor(u), r = u - i, v = vals[i] + ((vals[i + 1] != null ? vals[i + 1] : vals[i]) - vals[i]) * r; curve[k] = 294 * Math.pow(2, (v / mx) * 1.0); }
+      const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.setValueCurveAtTime(curve, t, d);
+      const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.03, t + 0.2); e.gain.setValueAtTime(0.03, t + d - 0.25); e.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.3);
+      osc.connect(e); out(g, e, 0.5); osc.start(t); osc.stop(t + d + 0.35);
+    },
   };
-  const GAP = { tick: 0.045, count: 0.07, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, pen: 0.2, tap: 0.04, stamp: 0.3, bloom: 2 };
+  const GAP = { tick: 0.045, count: 0.07, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, pen: 0.2, tap: 0.04, stamp: 0.3, bloom: 2, act: 1.5, paper: 0.15, pop: 0.07, send: 0.6, plot: 0.6 };
 
   /* ---------- live context ---------- */
   let ctx = null, g = null, rainBed = null, rainLevel = 0;

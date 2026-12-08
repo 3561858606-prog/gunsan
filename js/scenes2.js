@@ -57,7 +57,7 @@
       const k = at('div', 96, 60, 1728, { style: { color: PAPER, zIndex: 31, font: '500 19px/1 var(--mono)', letterSpacing: '.14em' } }, 'Ⅲ — 현장 · 11월 14일');
       el.append(cap, k);
       // b1: interviews
-      const p18 = U.photo(0, 138, 700, 804, 'media/img/fig18.jpg', '50% 35%');
+      const p18 = U.photo(0, 138, 700, 804, 'media/ev/interview.jpg', '50% 50%');
       const iv = at('div', 790, 190, 1040);
       iv.append(h('div.lab', '군산공설시장 · 군산신영시장'),
         h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 26, marginTop: 20 } }, h('span.big', { text: '10명', style: { fontSize: 150 } }), h('span', { text: '+ 군산 거주 청년 2명', style: { font: '600 36px/1.3 var(--sans)', color: '#B07F1E' } })),
@@ -160,8 +160,17 @@
   };
 
   /* =========================================================== S14 @gunsan_sp */
+  // daily views 11. 7. – 12. 6., traced from the insights graph on report p.13 (sum ≈ 2,580 vs the reported 2,554):
+  // the shape is evidence, single-day values are approximate — so no per-day numbers are printed.
+  const VIEWS = [0, 0, 0, 0, 0, 0, 0, 0, 0, 775, 400, 20, 21, 23, 12, 18, 17, 26, 8, 14, 5, 20, 720, 75, 134, 52, 20, 172, 18, 10];
+  const VX0 = 1070, VX1 = 1800, VY0 = 700, VH = 250, VMAX = 775;
+  const vpt = (v, i) => [VX0 + (VX1 - VX0) * i / (VIEWS.length - 1), VY0 - VH * v / VMAX];
   SC.S14 = {
-    theme: 'harbor', line: 'hide',
+    theme: 'harbor',
+    line: ['hide', () => {
+      if (G.D.dir > 0 && window.Sound) Sound.cue('plot', { dur: 2.4, vals: VIEWS });
+      return { pts: Shape.poly(VIEWS.map(vpt)), c: GINKGO, w: 2.5, o: 1, draw: true, quiet: true, dur: 2.4, ease: 'power1.inOut' };
+    }],
     build(el, tl) {
       U.kicker(el, 'Ⅲ', '직접행동 — 알리기');
       const A = at('div', 96, 200, 860, { style: { color: PAPER } });
@@ -170,28 +179,40 @@
       const ph = (x, y, w, hh, src, rot) => { const p = at('div.phone', x, y, w, { style: { height: hh, transform: 'rotate(' + rot + 'deg)' } }, img(src)); el.appendChild(p); return p; };
       const a1 = ph(1060, 170, 360, 640, 'media/doc/fig1.webp', -4), a2 = ph(1440, 230, 360, 640, 'media/doc/fig4.webp', 3);
       el.appendChild(A);
-      const b1 = at('div', 1050, 180, 750, { style: { color: PAPER } },
-        h('div.lab', '인스타그램 인사이트 · 2026. 11. 7. – 12. 6.'),
-        h('div.big', { text: '2,554회', style: { fontSize: 96, marginTop: 18 } }),
-        h('div', { text: '팔로워 1,327회 (52%)  ·  비팔로워 1,227회 (48%)', style: { font: '600 26px/1.45 var(--sans)', color: GINKGO } }));
-      const b2 = at('div', 1050, 475, 750, {},
-        h('div', { style: { display: 'flex', height: 32 } },
-          h('div', { style: { width: '52%', background: PAPER } }),
-          h('div', { style: { width: '48%', background: GINKGO } })),
-        h('div.body-s', { text: '전체 조회수 중 비팔로워 비중 48%', style: { marginTop: 22, color: PAPER } }),
-        h('div.src', { text: '보고서 13쪽 · 인스타그램 인사이트', style: { marginTop: 16 } }));
-      el.append(b1, b2);
+      // b1 — the views curve: the 한 줄 itself draws the data (and is faintly heard, pitch = views)
+      const num = h('span.big', { text: '0', style: { fontSize: 104, letterSpacing: '-.03em' } });
+      const b1 = at('div', VX0, 196, VX1 - VX0, { style: { color: PAPER } },
+        h('div.lab', '인스타그램 인사이트 · 조회수 · 2026. 11. 7. – 12. 6. (30일)'),
+        h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 10 } }, num, h('span', { text: '회', style: { font: '600 34px/1 var(--sans)' } })));
+      const base = at('div', VX0, VY0, VX1 - VX0, { style: { height: 1, background: 'rgba(236,231,220,.35)', transformOrigin: '0 50%' } });
+      const axis = at('div', VX0, VY0 + 14, VX1 - VX0, { style: { display: 'flex', justifyContent: 'space-between', font: '500 19px/1 var(--mono)', color: '#8D99A3' } }, h('span', '11. 7.'), h('span', '12. 6.'));
+      const peaks = [9, 22].map(i => { const [x, y] = vpt(VIEWS[i], i); return at('div', x - 7, y - 7, 14, { style: { height: 14, borderRadius: '50%', background: GINKGO, boxShadow: '0 0 0 6px rgba(226,169,59,.18)' } }); });
+      const bar = at('div', VX0, 772, VX1 - VX0, { style: { height: 12, display: 'flex', gap: 4 } },
+        h('div', { style: { flex: '0 0 52%', background: 'rgba(236,231,220,.55)', transformOrigin: '0 50%' } }), h('div', { style: { flex: '1 1 auto', background: GINKGO, transformOrigin: '0 50%' } }));
+      const leg = at('div', VX0, 798, VX1 - VX0, { style: { display: 'flex', justifyContent: 'space-between', font: '600 24px/1.3 var(--sans)', color: PAPER } },
+        h('span', '팔로워 1,327회 · 52%'), h('span', { text: '비팔로워 1,227회 · 48%', style: { color: GINKGO } }));
+      const orig = at('div', VX0, 862, VX1 - VX0, { style: { display: 'flex', alignItems: 'center', gap: 14 } },
+        ...['ig-summary', 'ig-views'].map(n => h('div.hit', { style: { pointerEvents: 'auto', cursor: 'zoom-in' }, onclick: () => G.Viewer.openImg('media/ev/' + n + '.webp', '보고서 13쪽 · 인스타그램 인사이트 화면') },
+          img('media/ev/' + n + '.webp', { style: 'height:96px;display:block;border-radius:6px;opacity:.9' }))),
+        h('div.src', { text: '곡선은 보고서 13쪽 인사이트 그래프를 따라 그린 것 · 일별 값은 근사 · 원본 화면 클릭', style: { flex: 1 } }));
+      const b2 = [base, axis, ...peaks, bar, leg, orig];
+      el.append(b1, ...b2);
       const B = at('div', 96, 200, 900, { style: { color: PAPER } });
       B.append(h('div.lab', '@gunsan_sp · 운영 11. 16. – 12. 7. · 팔로워 47명'),
         ...['고향사랑기부제 — 군산에 기부하면 뭐가 좋을까?', '군산 불꽃 축제', '수도권 쏠림 현상', '군산 소상공인 · 지역주민 · 청년 인터뷰', '군산의 과거와 현재', '군산사랑상품권 가맹점 찾기 웹사이트'].map((t, i) => h('div', { style: { display: 'grid', gridTemplateColumns: '50px 1fr', borderTop: '1px solid rgba(236,231,220,.2)', padding: '16px 0', font: '500 27px/1.35 var(--sans)', letterSpacing: '-.02em' } }, h('span.mono', { text: String(i + 1).padStart(2, '0'), style: { color: '#8D99A3', fontSize: 20 } }), h('span', t))),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 22, marginTop: 34 } }, h('span', { html: '카드뉴스 <b class="big" style="font-size:64px">6</b>건', style: { font: '600 34px/1 var(--sans)' } }), U.tag('done', '운영 기간과 통계 기간은 다름'), U.tag('wait', '조회수 ≠ 사람 수')),
         h('div.src', { text: '보고서 12–13쪽 · 조회수는 방문자 수나 지역 소비를 뜻하지 않음', style: { marginTop: 22 } }));
       el.appendChild(B);
-      gsap.set([b1, b2, B], { autoAlpha: 0 });
+      gsap.set([b1, ...b2, B], { autoAlpha: 0 });
       R.in(tl, A.children, 0.2, { stagger: 0.12 }); tl.fromTo([a1, a2], { autoAlpha: 0, y: 80 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.15 }, 0.4); tl.mark();
-      R.out(tl, A); tl.to([a1, a2], { autoAlpha: 0, y: -40, duration: 0.6, stagger: 0.08 }, '<');
-      tl.fromTo([b1, b2], { autoAlpha: 0, y: 80 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.15 }, '-=0.2');
-      tl.set(B, { autoAlpha: 1 }, '<'); R.in(tl, B.children, '<', { stagger: 0.07 }); tl.mark();
+      const t1 = tl.duration();
+      R.out(tl, A, t1); tl.to([a1, a2], { autoAlpha: 0, y: -40, duration: 0.5, ease: 'power2.in', stagger: 0.06 }, t1);
+      tl.set(B, { autoAlpha: 1 }, t1 + 0.3); R.in(tl, B.children, t1 + 0.3, { stagger: 0.06 });
+      R.fadeIn(tl, [b1, axis], t1 + 0.1); tl.fromTo(base, { autoAlpha: 1, scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'expo.out' }, t1 + 0.1);
+      tl.fromTo(peaks, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'expo.out', stagger: 0.9 }, t1 + 1.0);
+      R.count(tl, num, 0, 2554, t1 + 2.35, 1.3);
+      tl.set(bar, { autoAlpha: 1 }, t1 + 2.6); tl.fromTo(bar.children, { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'expo.out', stagger: 0.12 }, t1 + 2.6);
+      R.fadeIn(tl, [leg, orig], t1 + 3.0, { stagger: 0.2 }); tl.mark();
     },
   };
 
@@ -316,12 +337,18 @@
         h('div.body-s', { text: '보고서에 따르면 이성당 외 29곳은 기존 정보와 일치했다.', style: { marginTop: 24, color: '#C9CDD0' } }), h('div', { style: { marginTop: 22 } }, U.tag('rep', '보고서 기재')),
         h('div', { style: { marginTop: 60, borderTop: '1px solid rgba(236,231,220,.2)', paddingTop: 20 } }, h('div.lab', '사이트 주소 · 12. 7.부터'), h('div.mono', { text: 'gunsan-46f6e.web.app', style: { fontSize: 24, marginTop: 10, color: GINKGO } }), h('div.src.nolabel', { text: '녹화는 새 주소 공개 전(12. 6.) · 새 주소도 기능·자료 같음 (12. 7. 확인)', style: { marginTop: 8, lineHeight: 1.45 } })));
       col.append(A, Bf, C); el.appendChild(col);
-      gsap.set([Bf, C, ...this.fun], { autoAlpha: 0 });
+      const calls = at('div.hit', 980, 300, 330, { style: { pointerEvents: 'auto', cursor: 'zoom-in', background: '#fff', borderRadius: 18, padding: 8, boxShadow: '0 30px 60px rgba(0,0,0,.45)' },
+        onclick: () => G.Viewer.openImg('media/ev/calls.webp', '보고서 14쪽 · 12. 7. 전화 확인 통화 기록 · 전화번호 가림') },
+        img('media/ev/calls.webp', { style: 'display:block;width:100%;border-radius:12px' }),
+        h('div', { text: '통화 기록 · 12. 7. · 번호 가림', style: { position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 12, font: '500 18px/1 var(--sans)', color: '#C9CDD0', textAlign: 'center' } }));
+      el.appendChild(calls);
+      gsap.set([Bf, C, calls, ...this.fun], { autoAlpha: 0 });
       R.in(tl, mon, 0.2, { y: 40 }); R.in(tl, A.children, 0.5, { stagger: 0.1 }); tl.mark();
       R.out(tl, A); tl.set(Bf, { autoAlpha: 1 }, '<');
       [0, 4.4, 7.4, 8.6, 11.2].forEach((d, i) => R.in(tl, this.fun[i], i === 0 ? '<+=0.2' : '<+=' + (d - [0, 4.4, 7.4, 8.6, 11.2][i - 1]), { duration: 0.6 }));
       tl.mark();
-      R.out(tl, Bf); R.in(tl, C, '<+=0.2'); R.in(tl, C.children, '<', { stagger: 0.1 }); tl.mark();
+      R.out(tl, Bf); R.in(tl, C, '<+=0.2'); R.in(tl, C.children, '<', { stagger: 0.1 });
+      tl.fromTo(calls, { autoAlpha: 0, y: 70, rotation: 5 }, { autoAlpha: 1, y: 0, rotation: 2, duration: 1.0, ease: 'expo.out' }, '<+=0.3'); tl.call(G.Sound_at('paper', { level: 0.7 }), null, '<'); tl.mark();
     },
     mark(i) { this.ticks.forEach((t, j) => { t.style.background = j === i ? '#E2A93B' : '#0E1C26'; t.style.borderColor = j === i ? '#E2A93B' : '#ECE7DC'; }); },
     stopSeg() { if (this.pending) { this.v.removeEventListener('loadedmetadata', this.pending); this.pending = null; } if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; (this.fbT || []).forEach(clearTimeout); this.fbT = []; },
@@ -361,12 +388,17 @@
       for (let i = 0; i < 10; i++) people.appendChild(h('div', { style: { width: 128, height: 128, borderRadius: '50%', background: i < 8 ? GINKGO : '#2E6E82', opacity: 0.92 } }));
       const pl = at('div', 96, 410, 1728, { style: { display: 'flex', gap: 26 } }, h('div', { style: { width: 128 * 8 + 26 * 7, borderTop: '2px solid #B07F1E', paddingTop: 14, font: '600 28px/1.3 var(--sans)', color: '#8A6214' } }, '수도권 대학생 8명'), h('div', { style: { width: 128 * 2 + 26, borderTop: '2px solid #2E6E82', paddingTop: 14, font: '600 28px/1.3 var(--sans)', color: '#2E6E82' } }, '군산 주민 2명'));
       const tot = at('div', 96, 560, 1728, {}, h('div', { class: 'h-m', html: words('사이트를 직접 써 보게 한 뒤 인터뷰') }), h('div.body-s', { text: '편리한 점 · 아쉬운 점 · 앞으로의 이용 의향', style: { color: '#5C6166', marginTop: 14 } }));
-      el.append(people, pl, tot);
+      const trial = U.photo(1370, 530, 390, 370, 'media/ev/trial.jpg', '50% 42%');
+      tot.appendChild(h('div.src', { text: '12. 7. · 보고서 10쪽, 14쪽 · 사용자 10명', style: { marginTop: 28 } }));
+      el.append(people, pl, tot, trial);
       const cols = at('div', 96, 210, 1728, { style: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 50 } });
       [['편리했던 점', ['가게마다 다른 상품권 종류를 미리 조사할 수 있다', '실제 가게 정보를 토대로 수정해 믿을 만하다']], ['아쉬웠던 점', ['지속적인 업데이트가 어렵다 → 이용자가 직접 정보를 수정할 수 있으면']], ['이용 의향', ['낯선 가게에 갈 때 많이 쓸 것 같다', '방문객들의 꾸준한 수요가 있을 것 같다']]].forEach(([t, xs], i) =>
         cols.appendChild(h('div', { style: { borderTop: '2px solid ' + (i === 1 ? CORAL : INK), paddingTop: 22 } }, h('div', { text: t, style: { font: '700 32px/1.3 var(--sans)', color: i === 1 ? CORAL : INK } }), ...xs.map(x => h('div.body-s', { text: x, style: { marginTop: 22, fontSize: 27 } })))));
-      const ctag = at('div', 96, 720, 1728, { style: { display: 'flex', gap: 16, alignItems: 'center' } }, U.tag('rep', '12. 7. · 정성 응답 · 10명'), h('span.src', '보고서 14–15쪽 · 응답 빈도와 점수는 기록되지 않음'));
-      el.append(cols, ctag);
+      const ctag = at('div', 96, 892, 1728, { style: { display: 'flex', gap: 16, alignItems: 'center' } }, U.tag('rep', '정성 응답 · 10명'), h('span.src', '보고서 14–15쪽 · 응답 빈도와 점수는 기록되지 않음'));
+      const feedback = at('div', 96, 556, 1728, { style: { display: 'flex', gap: 24, alignItems: 'center' } },
+        ...['chat1','chat2'].map(n => h('div.hit', { style: { pointerEvents: 'auto' }, onclick: () => G.Viewer.openImg('media/ev/'+n+'.webp', '보고서 14쪽 · 온라인 인터뷰 일부') },img('media/ev/'+n+'.webp',{style:'height:306px;display:block'}))),
+        h('div.body-s', '군산 청년과의 온라인 인터뷰 · 클릭하면 확대'));
+      el.append(cols, ctag, feedback);
       const req = at('div', 96, 220, 700);
       req.append(h('div.lab', '직접 수정 요청'), h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 16, marginTop: 18 } }, h('span.big', { text: '5', style: { fontSize: 150, color: CORAL } }), h('span', { text: '건', style: { font: '600 40px/1 var(--sans)' } })),
         h('div.body', { text: '“이용자가 직접 정보를 고칠 수 있으면 좋겠다”', style: { marginTop: 20 } }), h('div', { class: 'h-s', html: words('→ ‘정보가 달라요’로 제보'), style: { marginTop: 40 } }));
@@ -374,10 +406,13 @@
       const loopL = [['이용자가 알리면', 1480, 318], ['운영자가 확인하고', 1790, 730], ['반영합니다', 1250, 730]].map(([t, x, y]) => at('div', x - 150, y, 300, { style: { textAlign: 'center', font: '600 28px/1.3 var(--sans)', letterSpacing: '-.02em' } }, t));
       const lsrc = at('div.src', 96, 920, 900, { text: '보고서 15쪽 · 사이트 화면(휴대폰)' });
       el.append(req, ph, ...loopL, lsrc);
-      gsap.set([cols, ctag, req, ph, lsrc, ...loopL], { autoAlpha: 0 });
-      tl.fromTo(people.children, { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.6, ease: 'back.out(1.8)', stagger: 0.08 }, 0.2); R.in(tl, pl, 1); R.words(tl, tot.firstChild, 1.2); R.in(tl, tot.lastChild, 1.5); tl.mark();
-      tl.to([people, pl, tot], { autoAlpha: 0, y: -30, duration: 0.5 }); tl.set(cols, { autoAlpha: 1 }); R.in(tl, cols.children, '<', { stagger: 0.15 }); R.in(tl, ctag, '-=0.3'); tl.mark();
-      R.out(tl, [cols, ctag]); R.in(tl, req, '+=0.1'); R.words(tl, req.lastChild, '-=0.3'); R.in(tl, ph, '-=0.6', { y: 60 }); R.in(tl, loopL, '-=0.2', { stagger: 0.3 }); R.fadeIn(tl, lsrc, '<'); tl.mark();
+      gsap.set([feedback, trial, cols, ctag, req, ph, lsrc, ...loopL], { autoAlpha: 0 });
+      tl.fromTo(people.children, { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.6, ease: 'back.out(1.8)', stagger: 0.08 }, 0.2); R.in(tl, pl, 1); R.words(tl, tot.firstChild, 1.2); R.in(tl, [tot.children[1], tot.lastChild], 1.5); U.develop(tl, trial, 0.6, 1.1); tl.mark();
+      tl.to([people, pl, tot, trial], { autoAlpha: 0, y: -30, duration: 0.5 }); tl.set(cols, { autoAlpha: 1 }); R.in(tl, cols.children, '<', { stagger: 0.15 }); R.in(tl, ctag, '-=0.3');
+      { const t = tl.duration(); tl.set(feedback, { autoAlpha: 1 }, t - 0.2);
+        [...feedback.children].forEach((c, i) => { const p = t + 0.15 + i * 0.45; tl.fromTo(c, { autoAlpha: 0, y: 26, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, ease: 'expo.out' }, p); if (i < 2) tl.call(G.Sound_at('pop', { pitch: 1 + i * 0.12 }), null, p); }); }
+      tl.mark();
+      R.out(tl, [cols, ctag, feedback]); R.in(tl, req, '+=0.1'); R.words(tl, req.lastChild, '-=0.3'); R.in(tl, ph, '-=0.6', { y: 60 }); R.in(tl, loopL, '-=0.2', { stagger: 0.3 }); R.fadeIn(tl, lsrc, '<'); tl.mark();
     },
   };
 
@@ -385,7 +420,8 @@
   const PROP = ['POL-01', 'POL-02', 'POL-03'].map(id => DATA.facts[id].ko_source.replace(/\n/g, ' '));
   SC.S18 = {
     theme: 'day',
-    line: [{ pts: Shape.circle(960, 600, 260, -90, 360), c: INK, o: 0.85, w: 2.5, dur: 1.6 }, { pts: Shape.circle(250, 560, 110, -90, 360), c: INK, o: 0.7, w: 2 }],
+    line: [{ pts: Shape.circle(960, 600, 260, -90, 360), c: INK, o: 0.85, w: 2.5, dur: 1.6 }, { pts: Shape.circle(250, 560, 110, -90, 360), c: INK, o: 0.7, w: 2 },
+      { pts: Shape.rrect(508, 180, 1328, 694, 18), c: INK, o: 0.55, w: 1.5, dur: 1.5 }],
     build(el, tl) {
       U.kicker(el, 'Ⅲ', '직접행동 — 시민제안');
       const top = at('div', 96, 170, 1728, { style: { textAlign: 'center' } }, h('div', { class: 'h-s', html: words('학생 몇 명이 약 2만 개 가맹점을 계속 관리하기는 어렵다 → *제도로*') }));
@@ -405,11 +441,17 @@
       });
       docs.appendChild(h('div.src', { text: '보고서 15쪽 〈제안 내용〉 원문', style: { borderTop: '1.5px solid #15181B', paddingTop: 12 } }));
       const status = at('div', 520, 930, 1304, { style: { display: 'flex', gap: 16, alignItems: 'center' } }, U.tag('done', '제출 · 2026. 12. 8. · 군산 시민광장'), h('span', '·'), U.tag('wait', '공식 접수·답변 확인 전'), h('span.src.nolabel', { text: '보고서 16쪽 ‘내 제안보기’ 화면 · 접수 회신 아님', style: { marginLeft: 8 } }));
-      el.append(loopMini, docs, status);
-      gsap.set([loopMini, docs, status, ...this.docs], { autoAlpha: 0 });
+      const proof = at('div.hit', 520, 192, 1304, { style: { pointerEvents: 'auto', cursor: 'zoom-in', filter: 'drop-shadow(0 22px 36px rgba(21,24,27,.16))' },
+        onclick: () => G.Viewer.openImg('media/ev/proposal.webp', '군산 시민광장 · 내 제안보기 · 보고서 16쪽') },
+        img('media/ev/proposal.webp', { style: 'display:block;width:100%;height:670px;object-fit:contain' }));
+      el.append(loopMini, docs, status, proof);
+      gsap.set([proof, loopMini, docs, status, ...this.docs], { autoAlpha: 0 });
       R.words(tl, top.firstChild, 0.3); R.in(tl, nodes, 0.9, { stagger: 0.25 }); R.in(tl, scale, 1.6); tl.mark();
       R.out(tl, [top, ...nodes, scale]); R.fadeIn(tl, loopMini, '+=0.6'); tl.set(docs, { autoAlpha: 1 }, '<'); R.in(tl, this.docs, '<', { stagger: 0.35 }); R.fadeIn(tl, docs.lastChild, '>'); tl.mark();
-      R.in(tl, status, '>'); tl.mark();
+      R.out(tl, docs);
+      { const t = tl.duration(); tl.fromTo(proof, { autoAlpha: 0, y: 90, rotation: -1.6 }, { autoAlpha: 1, y: 0, rotation: 0, duration: 1.1, ease: 'expo.out' }, t); tl.call(G.Sound_at('paper'), null, t);
+        tl.set(status, { autoAlpha: 1 }, t + 1.0); R.in(tl, status.children, t + 1.0, { stagger: 0.12 }); tl.call(G.Sound_at('send'), null, t + 1.05); }
+      tl.mark();
     },
   };
 

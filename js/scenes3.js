@@ -109,10 +109,16 @@
       const tabs = at('div', 96, 140, 1728, { style: { display: 'flex', gap: 12, pointerEvents: 'auto' } });
       const body = at('div', 96, 220, 1728, { style: { height: 800, overflow: 'auto', color: PAPER, pointerEvents: 'auto' } });
       const panes = {
-        '12. 6. 단계 보고서': () => {
-          const g = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 14 } });
-          for (let p = 1; p <= 19; p++) g.appendChild(h('div.hit', { onclick: () => G.Viewer.openPage(p), style: { background: '#fff', padding: 4 } }, img('media/report/p' + p + '.webp', { style: 'width:100%;display:block' }), h('div', { text: p + '쪽', style: { font: '500 14px/1.6 var(--mono)', color: '#15181B', textAlign: 'center' } })));
-          return h('div', g, h('div.src', { text: '12. 6. 이전 자료 · 개인정보 제외 · 발표 수치와 쪽수는 12. 8. 최종 보고서 기준', style: { marginTop: 18 } }));
+        '보고서 원문': () => h('div', { style: { maxWidth: 1100 } }, h('div.body', { text: '최종 보고서(2026. 12. 8.) 원문에는 학번·연락처·대화 상대 등 개인정보가 있어 공개본에는 싣지 않았습니다.' }), h('div.body-s', { text: '각 장면 아래의 출처 표시를 누르면 그 내용의 요약과 보고서 쪽수를 볼 수 있습니다. 활동 증거 이미지는 ‘현장 증거’ 탭에 있습니다(이름·번호 가림).', style: { marginTop: 24, color: '#C9CDD0' } })),
+        '현장 증거': () => {
+          const EV = [['interview', 'jpg', '11. 14. 현장 인터뷰', '보고서 10쪽'], ['trial', 'jpg', '12. 7. 사용자 인터뷰', '보고서 14쪽'], ['calls', 'webp', '12. 7. 전화 확인 · 번호 가림', '보고서 14쪽'],
+            ['chat1', 'webp', '온라인 인터뷰 ① · 이름 가림', '보고서 14쪽'], ['chat2', 'webp', '온라인 인터뷰 ② · 이름 가림', '보고서 14쪽'], ['ig-profile', 'webp', '@gunsan_sp 계정 화면', '보고서 12쪽'],
+            ['ig-summary', 'webp', '인사이트 요약 · 11. 7.–12. 6.', '보고서 13쪽'], ['ig-views', 'webp', '인사이트 조회수 그래프', '보고서 13쪽'], ['proposal', 'webp', '군산 시민광장 · 내 제안보기 · 12. 8.', '보고서 16쪽']];
+          const g = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 18 } });
+          EV.forEach(([n, x, c, pg]) => g.appendChild(h('div.hit', { onclick: () => G.Viewer.openImg('media/ev/' + n + '.' + x, c + ' · ' + pg) },
+            img('media/ev/' + n + '.' + x, { style: 'width:100%;display:block;aspect-ratio:4/3;object-fit:cover;object-position:top;background:#fff;border-radius:6px' }),
+            h('div', { text: c, style: { font: '500 17px/1.4 var(--sans)', marginTop: 8 } }), h('div.src.nolabel', pg))));
+          return h('div', g, h('div.src', { text: '최종 보고서(2026. 12. 8.)에 실린 활동 증거 · 개인 연락처와 대화 상대 이름은 가림 · 클릭하면 크게', style: { marginTop: 18 } }));
         },
         '시청 원본 화면': () => {
           const caps = { C1: '첫 화면 · 번호 25176부터', C2: '㈜이성당 검색 · 2건', C3: '가족에게주는김 검색', C4: '마지막 2,518쪽' };
