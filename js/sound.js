@@ -256,7 +256,11 @@
     if (bankP) return bankP;
     const src = window.SFX_BANK;
     if (!src || !window.atob) return (bankP = Promise.resolve(false));
-    bankP = Promise.all(Object.keys(src).map(k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); PK[k] = peakAt(BANK[k]); RMS[k] = rmsOf(BANK[k]); }, () => {})))
+    const one = k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); PK[k] = peakAt(BANK[k]); RMS[k] = rmsOf(BANK[k]); }, () => {});
+    const keys = Object.keys(src);
+    async function worker() { while (keys.length) await one(keys.shift()); }
+    bankP = Promise.all((navigator.maxTouchPoints || matchMedia('(pointer: coarse)').matches) && Math.min(innerWidth,innerHeight) <= 600
+      ? [worker(), worker()] : keys.map(one))
       .then(() => Object.keys(BANK).length > 0);
     return bankP;
   }
@@ -520,11 +524,14 @@
     /** call from any user gesture: creates / resumes the audio context (browsers require a gesture) */
     unlock() {
       if (!AC) return;
+      if (!ctx && window.G?.phone && navigator.audioSession) {
+        try { navigator.audioSession.type = 'playback'; } catch (_) {}
+      }
       if (!ctx) {
         try { ctx = new AC({ latencyHint: 'interactive' }); g = graph(ctx); setMaster(true); } catch (e) { ctx = null; return; }
         loadBank(ctx).then(() => bedsUp(false));
       }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
     },
     /** play a cue now */
     cue(name, o) {

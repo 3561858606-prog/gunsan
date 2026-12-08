@@ -611,7 +611,7 @@
   const QS = ['high', 'balanced', 'safe'], QN = { high: '높음', balanced: '보통', safe: '안전(효과 최소)' };
   function setQuality(q, silent) {
     G.q = q; document.body.classList.remove('q-high', 'q-balanced', 'q-safe'); document.body.classList.add('q-' + q);
-    try { localStorage.setItem('gcp-gunsan-live:q', q); } catch (e) { /* noop */ }
+    if (!G.phone) try { localStorage.setItem('gcp-gunsan-live:q', q); } catch (e) { /* noop */ }
     if (window.World) World.quality(q);
     if (!silent) toast('화질 · ' + QN[q]);
   }
@@ -673,12 +673,14 @@
     let acc = 0; beatIndex = D.list.map(s => { const v = acc; acc += s.beats.length; return v; }); totalBeats = acc;
     G.ctx = { h, sv, at, words, R, fmt, img, Shape, Line, resample, catmull, D: window.DATA, G };
     fit(); addEventListener('resize', fit);
-    grain();
+    G.phone = (navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height, innerWidth, innerHeight) <= 600;
+    if (G.phone) document.body.classList.add('phone');
+    else grain();
     Line.init($('#lineSvg'));
     if (window.World) World.init($('#gl'), $('#fx'));
     let q = 'high'; try { q = localStorage.getItem('gcp-gunsan-live:q') || 'high'; } catch (e) { /* noop */ }
     if (window.World && !World.gl && q === 'high') q = 'balanced';
-    setQuality(q, true);
+    setQuality(G.phone ? 'safe' : q, true);
     addEventListener('keydown', onKey);
     addEventListener('mousemove', poke);
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.hit,.btn')) snd('tap'); }, true);

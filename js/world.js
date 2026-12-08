@@ -130,7 +130,7 @@
   }
   function resize() {
     const dpr = window.devicePixelRatio || 1, sc = (window.G && G.scale) || 1;
-    const cap = quality === 'high' ? 2 : 1.25;
+    const cap = G.phone ? 0.55 : quality === 'high' ? 2 : 1.25;
     kpx = Math.max(0.5, Math.min(cap, dpr * sc));
     const bw = Math.round(W * kpx), bh = Math.round(H * kpx);
     if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
@@ -241,7 +241,7 @@
     }
     function loop(now) {
       raf2 = 0; now /= 1000; const dt = Math.min(0.04, last ? now - last : 0.016); last = now;
-      const sc = (window.G && G.scale) || 1; const cap = G.q === 'high' ? 1.5 : 1;
+      const sc = (window.G && G.scale) || 1; const cap = G.phone ? 0.5 : G.q === 'high' ? 1.5 : 1;
       k = Math.max(0.5, Math.min(cap, (window.devicePixelRatio || 1) * sc));
       const bw = Math.round(W * k), bh = Math.round(H * k); if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
       x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H);

@@ -199,3 +199,12 @@ body.q-safe .spinring{animation:none}
 #actcard .num{top:378px;font:300 150px/1 var(--serif);letter-spacing:.02em}
 #actcard .name{top:606px;font:500 58px/1.2 var(--serif);word-break:keep-all}
 #actcard .sub{top:704px;font:500 22px/1 var(--sans);letter-spacing:.16em;opacity:.58}
+
+.phone #app{touch-action:pinch-zoom}
+.phone #grain{display:none}
+.phone .wi{will-change:auto}
+.phone .scene{filter:none!important}
+.phone .scene[style*="visibility: hidden"]{display:none}
+#phoneNav{position:fixed;bottom:max(5px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));display:flex;gap:5px;z-index:9999}
+#phoneNav button{font:600 15px sans-serif;color:#f6f0e4;background:#10171ddb;border:1px solid #ffffff49;border-radius:22px;min-width:44px;height:44px;touch-action:manipulation}
+body:has(.ov.on) #phoneNav{display:none}
