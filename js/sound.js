@@ -1,28 +1,31 @@
-/* sound.js — the deck's sound layer. Every sound is synthesized with the Web Audio API:
-   no audio files, nothing to load, works over file:// and fully offline.
+/* sound.js — the deck's sound layer (Web Audio API). Works over file:// and fully offline.
+   Material: recorded Freesound clips (all CC0), chosen with the `sound` skill and cut, cleaned and
+   level-matched by presentation_src/sfx/build_sfx.py into js/sfx_bank.js (base64 MP3, ~0.8 MB).
+   The bank is decoded on the first key press. If it is missing or a clip fails to decode, the
+   synthesized voices below play instead, so the show never goes silent or breaks.
    Design rule: the presenter's voice comes first. Cues are short, soft and sparse; nothing loops
    under speech except a faint rain bed in the rain scenes. M toggles sound; the setting is remembered.
 
-   Palette (one material per idea):
-     tick    paper tap — every beat forward (softer, lower going back)
-     whoosh  air through paper — scene change
-     pen     nib on paper — the 한 줄 line being drawn
-     key     soft key — the IME typing in the cold open
-     count   fine ratchet — number count-ups
-     stamp   rubber stamp — "사용 불가" (S0, S12)
-     chime   two glass notes — audience vote (O / X)
-     step    rising glass notes — S19 evidence ladder (the last, unmeasured step is muted)
-     shimmer grains of sand — the 19,035 data points moving
-     boom    distant firework — S13 (follows the visual bursts)
-     rain    rain bed — rain scenes (S7–S8, S11–S13), very low
-     dim     low breath — blackout on/off
-     tap     small click — buttons, overview, viewer
-     bloom   warm chord — the closing "감사합니다"
-     act     felt-bowl stinger — act cards Ⅰ–Ⅳ (the root climbs D → E → F# → A across the talk)
-     paper   a sheet sliding onto the desk — report / proposal pages entering
-     pop     soft bubble — chat messages appearing (S17)
-     send    small rising glass — "제출" (S18, 12. 8.)
-     plot    the data, heard — a faint sine that follows the Instagram views curve while it draws (S14)
+   Palette (one material per idea; clip ← Freesound id):
+     tick    a pencil set down on paper — every beat forward (lower and softer going back)   ← 632474
+     whoosh  light air, swelling in and falling away — scene change (reversed: back)          ← 701104
+     pen     a slow continuous pencil stroke — the 한 줄 line being drawn                     ← 444676
+     key     laptop keys (4 takes) — the IME typing in the cold open                          ← 346589
+     count   a toy ratchet, click by click, rising — number count-ups                         ← 376195
+     stamp   a traditional rubber stamp — "사용 불가" (S0, S12)                                ← 470710
+     chime   a wine glass tapped, tuned to two notes — audience vote (O / X)                   ← 573157
+     step    the same glass, one note higher per step — S19 / S18B (the unmeasured step: a dull knock ← 683031)
+     shimmer sand falling — the 19,035 data points moving                                     ← 326304
+     boom    real fireworks, far off (3 bursts) — S13 (follows the visual bursts)             ← 569846
+     rain    light rural rain, a seamless 12 s loop — rain scenes, very low                   ← 200273
+     dim     a light switch, off / on — blackout (B)                                          ← 440499 · 788643
+     tap     a pencil tapped on a desk — buttons, overview, viewer                            ← 119848
+     bloom   the bowl struck once more on D, then sung (rim rubbed) — the closing "감사합니다"  ← 421829 · 202004
+     act     air drawn in, then a Tibetan bowl struck — act cards Ⅰ–Ⅳ (A → B → D → E)          ← 421829
+     paper   an envelope slid across a desk — report / proposal pages entering                ← 444431
+     pop     a soft bubble — chat messages appearing (S17)                                    ← 411462
+     send    a quick lift of air, then two glass notes — "제출" (S18, 12. 8.)                   ← 701104 · 573157
+     plot    the data, heard — a crystal-glass hum whose pitch follows the views curve (S14)  ← 35792
    Mix: every voice passes a gentle 2 kHz dip (−3.5 dB) so cues never sit on top of speech intelligibility.
 */
 (function () {
@@ -86,8 +89,8 @@
   }
   const PENTA = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98, 1760]; // D major pentatonic
 
-  /* ---------- voices ---------- */
-  const V = {
+  /* ---------- synthesized voices (fallback when the sample bank is missing) ---------- */
+  const SYN = {
     tick(g, t, o) {
       const p = o.pitch || 1, l = o.level != null ? o.level : 1;
       noise(g, t, 0.05, [['bandpass', 3400 * p, 1.4]], env(g.c, t, 0.001, 0.035, 0.32 * l), 0.12);
@@ -109,7 +112,7 @@
       for (let k = 1; k < 9; k++) e.gain.setValueAtTime(0.035 + Math.random() * 0.03, t + (d * k) / 9); // grain of the paper
       e.gain.exponentialRampToValueAtTime(0.0001, t + d);
       noise(g, t, d, [['highpass', 3800], ['bandpass', 6200, 0.8]], e, 0.15);
-      V.tick(g, t + d - 0.02, { pitch: 1.25, level: 0.35 });
+      SYN.tick(g, t + d - 0.02, { pitch: 1.25, level: 0.35 });
     },
     key(g, t) {
       const p = 0.85 + Math.random() * 0.3;
@@ -160,7 +163,7 @@
       const e = g.c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.05, t + 0.12); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
       noise(g, t, 0.5, [['lowpass', down ? 700 : 1400]], e, 0.3);
     },
-    tap(g, t) { V.tick(g, t, { pitch: 0.62, level: 0.55 }); },
+    tap(g, t) { SYN.tick(g, t, { pitch: 0.62, level: 0.55 }); },
     bloom(g, t) {
       const c = g.c, notes = [73.42, 110, 146.83, 220, 277.18, 369.99, 440, 659.25]; // D2 A2 D3 A3 C#4 F#4 A4 E5 — Dmaj9, open
       notes.forEach((f, i) => {
@@ -199,7 +202,7 @@
       tone(g, t, 'sine', 587.33, 880, 0.01, 0.22, 0.05, 0.4, 0.16);
       const e = g.c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.04, t + 0.12); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
       const f = noise(g, t, 0.4, [['bandpass', 1200, 1]], e, 0.4)[0].node; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.35);
-      V.chime(g, t + 0.24, { notes: [PENTA[4], PENTA[6]] });
+      SYN.chime(g, t + 0.24, { notes: [PENTA[4], PENTA[6]] });
     },
     plot(g, t, o) {
       const c = g.c, d = Math.max(0.6, o.dur || 2), vals = o.vals || [0, 1, 0.2, 0.8, 0.1];
@@ -210,6 +213,139 @@
       osc.connect(e); out(g, e, 0.5); osc.start(t); osc.stop(t + d + 0.35);
     },
   };
+  /* ---------- recorded voices: Freesound clips from js/sfx_bank.js (all CC0) ---------- */
+  // The bank is base64 MP3 inside a script (a file:// page cannot fetch audio). It is decoded once, on the
+  // first key press, into AudioBuffers shared by every context. Each voice returns false when its clip
+  // is missing, and the synthesized voice above plays instead.
+  const BANK = {};
+  let bankP = null, useSamples = true;
+  const META = () => window.SFX_META || {};
+  function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  function decode(c, ab) { return new Promise((res, rej) => { try { const p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
+  // drop MP3 encoder padding: start 2 ms before the first audible sample (and end after the last one, for loops)
+  function trim(c, b, loop) {
+    const d = b.getChannelData(0), th = 0.003; let a = 0, z = d.length - 1;
+    while (a < d.length && Math.abs(d[a]) < th) a++;
+    if (loop) while (z > a && Math.abs(d[z]) < th) z--;
+    a = Math.max(0, a - Math.round(b.sampleRate * 0.002)); const n = (loop ? z + 1 : d.length) - a;
+    if (n <= 0 || (a === 0 && n === d.length)) return b;
+    const o = c.createBuffer(b.numberOfChannels, n, b.sampleRate);
+    for (let ch = 0; ch < b.numberOfChannels; ch++) o.getChannelData(ch).set(b.getChannelData(ch).subarray(a, a + n));
+    return o;
+  }
+  function reversed(c, b) { const o = c.createBuffer(1, b.length, b.sampleRate), s = b.getChannelData(0), r = o.getChannelData(0); for (let i = 0, n = s.length; i < n; i++) r[i] = s[n - 1 - i]; return o; }
+  function loadBank(c) {
+    if (bankP) return bankP;
+    const src = window.SFX_BANK;
+    if (!src || !window.atob) return (bankP = Promise.resolve(false));
+    bankP = Promise.all(Object.keys(src).map(k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); }, () => {})))
+      .then(() => { if (BANK.whoosh) BANK.whooshRev = reversed(c, BANK.whoosh); return Object.keys(BANK).length > 0; });
+    return bankP;
+  }
+  const has = (...ns) => useSamples && ns.every(n => BANK[n]);
+  const lv = o => (o.level != null ? o.level : 1);
+  const pick = (base, n) => base + (1 + Math.floor(Math.random() * n));
+  // play one clip: rate, gain, off (s into the clip), dur (s, with fades), send (reverb), lp/hp (Hz), loop
+  function clip(g, name, t, o) {
+    const b = BANK[name]; if (!b) return null;
+    const c = g.c, s = c.createBufferSource(); s.buffer = b;
+    const r = o.rate || 1; s.playbackRate.setValueAtTime(r, t);
+    let n = s;
+    if (o.hp) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = o.hp; n.connect(f); n = f; }
+    if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n.connect(f); n = f; }
+    const e = c.createGain(), pk = Math.max(0.0002, Math.min(0.8, o.gain)), off = o.off || 0;
+    const d = o.dur || (b.duration - off) / r;
+    if (o.loop) { s.loop = true; s.loopStart = 0; s.loopEnd = b.duration; }
+    const fi = Math.min(o.fadeIn || 0, d * 0.45), fo = Math.min(o.fadeOut || 0, d * 0.5);
+    if (fi) { e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(pk, t + fi); } else e.gain.setValueAtTime(pk, t);
+    if (fo) { e.gain.setValueAtTime(pk, t + d - fo); e.gain.exponentialRampToValueAtTime(0.0001, t + d); }
+    n.connect(e); out(g, e, o.send || 0);
+    s.start(t, off); s.stop(t + d + 0.03);
+    return { s, e, d };
+  }
+  // the glass is tuned at 894 Hz; notes are reached by playback rate
+  const GLASS = 894, BOWL_ACT = [0.786, 0.882, 1.049, 1.177]; // bowl (280 Hz) → A3 B3 D4 E4, all in D major pentatonic
+  // a whoosh both ways: the reversed clip swells in, the forward clip falls away
+  function swoosh(g, t, swell, gain, rate, send) {
+    const rv = BANK.whooshRev, w = Math.max(0.12, swell);
+    clip(g, 'whooshRev', t, { off: Math.max(0, rv.duration - w * rate), rate, gain, send, fadeIn: Math.min(0.08, w * 0.3) });
+    clip(g, 'whoosh', t + w, { rate, gain, send });
+  }
+  const LV = { // clip gains, matched by presentation_src/tools/sfx_levels.mjs to the synthesized mix the deck was tuned with
+    tick: 0.065, tap: 0.042, whoosh: 0.2, pen: 0.065, key: 0.2, count: 0.057, stamp: 0.6, glass: 0.24, step: 0.2, thump: 0.08,
+    sand: 0.088, boom: 0.185, rain: 0.15, sw: 0.24, bowl: 0.4, sing: 0.24, paper: 0.095, pop: 0.09, hum: 0.07,
+  };
+  const SMP = {
+    tick(g, t, o) { if (!has('tick')) return false; clip(g, 'tick', t, { rate: o.pitch || 1, gain: LV.tick * lv(o), send: 0.08 }); },
+    tap(g, t) { if (!has('tap')) return false; clip(g, 'tap', t, { gain: LV.tap, send: 0.06, lp: 7000 }); },
+    whoosh(g, t, o) {
+      if (!has('whoosh', 'whooshRev')) return false;
+      const d = o.dur || 1.0, back = !!o.back;
+      swoosh(g, t, Math.max(0.2, Math.min(0.6, d * 0.4)), LV.whoosh * lv(o), back ? 0.82 : 1, 0.3);
+    },
+    pen(g, t, o) {
+      if (!has('pen')) return false;
+      const d = Math.min(3, Math.max(0.4, o.dur || 1.2)), room = Math.max(0, Math.min(3.8, BANK.pen.duration) - d);
+      clip(g, 'pen', t, { off: Math.random() * room, dur: d, fadeIn: 0.05, fadeOut: 0.14, gain: LV.pen, send: 0.12 });
+      if (BANK.tick) clip(g, 'tick', t + d - 0.03, { rate: 1.2, gain: LV.tick * 0.4, send: 0.06 }); // the pencil lifts
+    },
+    key(g, t) { if (!has('key1')) return false; clip(g, BANK.key4 ? pick('key', 4) : 'key1', t, { rate: 0.94 + Math.random() * 0.12, gain: LV.key, send: 0.05 }); },
+    count(g, t, o) { if (!has('count1')) return false; clip(g, BANK.count3 ? pick('count', 3) : 'count1', t, { rate: 0.85 + (o.p || 0) * 0.5, gain: LV.count, send: 0.04 }); },
+    stamp(g, t) { if (!has('stamp')) return false; clip(g, 'stamp', t, { gain: LV.stamp, send: 0.18 }); },
+    chime(g, t, o) {
+      if (!has('glass')) return false;
+      (o.notes || [PENTA[3], PENTA[5]]).forEach((f, i) => clip(g, 'glass', t + i * 0.11, { rate: f / GLASS, gain: LV.glass, send: 0.45 }));
+    },
+    step(g, t, o) {
+      if (o.muted) { if (!has('thump')) return false; clip(g, 'thump', t, { rate: 0.85, gain: LV.thump, lp: 900, send: 0.2 }); return; }
+      if (!has('glass')) return false;
+      clip(g, 'glass', t, { rate: PENTA[(o.i || 0) + 1] / GLASS, gain: LV.step, send: 0.5 });
+    },
+    shimmer(g, t, o) {
+      if (!has('sand')) return false;
+      const d = Math.min(4, o.dur || 2.6);
+      clip(g, 'sand', t, { off: Math.random() * Math.max(0, BANK.sand.duration - d - 0.05), dur: d, fadeIn: d * 0.35, fadeOut: d * 0.45, gain: LV.sand, send: 0.3 });
+    },
+    boom(g, t, o) {
+      if (!has('boom1')) return false;
+      const dist = 0.05 + Math.random() * 0.25;
+      clip(g, BANK.boom3 ? pick('boom', 3) : 'boom1', t + dist, { rate: 0.92 + Math.random() * 0.12, gain: LV.boom * lv(o), lp: 6000, send: 0.55 });
+    },
+    rain(g, t, o) { // finite version (sound board); the live bed is Sound.ambience
+      if (!has('rain')) return false;
+      clip(g, 'rain', t, { dur: o.dur || 4, fadeIn: 1, fadeOut: 1, gain: LV.rain, loop: true, send: 0.2 });
+    },
+    dim(g, t, o) { const n = o.down !== false ? 'off' : 'on'; if (!has(n)) return false; clip(g, n, t, { gain: LV.sw, send: 0.12 }); },
+    bloom(g, t) {
+      if (!has('bowl', 'sing')) return false;
+      clip(g, 'bowl', t, { rate: 1.049, gain: LV.bowl * 0.7, send: 0.45 });     // the bowl, struck one last time on D…
+      clip(g, 'sing', t + 0.25, { rate: 0.909, gain: LV.sing, send: 0.5 });     // …and made to sing (rim rubbed), D4
+    },
+    act(g, t, o) {
+      if (!has('bowl', 'whoosh', 'whooshRev')) return false;
+      const n = Math.max(0, Math.min(3, o.n || 0)), rv = BANK.whooshRev, w = 0.45;
+      clip(g, 'whooshRev', t, { off: Math.max(0, rv.duration - w), gain: LV.whoosh * 0.55, send: 0.4, fadeIn: 0.1 }); // air drawn in…
+      clip(g, 'bowl', t + w, { rate: BOWL_ACT[n], gain: LV.bowl, send: 0.4 });                                        // …the bowl is struck
+    },
+    paper(g, t, o) { if (!has('paper')) return false; clip(g, 'paper', t, { gain: LV.paper * lv(o), send: 0.15 }); },
+    pop(g, t, o) { if (!has('pop')) return false; clip(g, 'pop', t, { rate: o.pitch || 1, gain: LV.pop * lv(o), send: 0.15 }); },
+    send(g, t) {
+      if (!has('whoosh', 'whooshRev', 'glass')) return false;
+      swoosh(g, t, 0.16, LV.whoosh * 0.6, 1.5, 0.3);
+      SMP.chime(g, t + 0.24, { notes: [PENTA[4], PENTA[6]] });
+    },
+    plot(g, t, o) { // the views curve, heard: a crystal glass hum whose pitch follows the data (one octave)
+      if (!has('hum')) return false;
+      const c = g.c, d = Math.max(0.6, o.dur || 2), vals = o.vals || [0, 1, 0.2, 0.8, 0.1];
+      const mx = Math.max.apply(null, vals) || 1, n = 64, curve = new Float32Array(n);
+      for (let k = 0; k < n; k++) { const u = (k / (n - 1)) * (vals.length - 1), i = Math.floor(u), r = u - i, v = vals[i] + ((vals[i + 1] != null ? vals[i + 1] : vals[i]) - vals[i]) * r; curve[k] = 0.5 * Math.pow(2, v / mx); }
+      const h = clip(g, 'hum', t, { dur: d + 0.3, fadeIn: 0.2, fadeOut: 0.4, gain: LV.hum, loop: true, send: 0.5 });
+      h.s.playbackRate.cancelScheduledValues(t); h.s.playbackRate.setValueCurveAtTime(curve, t, d);
+    },
+  };
+  const V = {}, FALLBACK = {};
+  Object.keys(SYN).forEach(k => { V[k] = (g, t, o) => { if (!SMP[k] || SMP[k](g, t, o) === false) { if (useSamples) FALLBACK[k] = (FALLBACK[k] || 0) + 1; SYN[k](g, t, o); } }; });
+
   const GAP = { tick: 0.045, count: 0.07, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, pen: 0.2, tap: 0.04, stamp: 0.3, bloom: 2, act: 1.5, paper: 0.15, pop: 0.07, send: 0.6, plot: 0.6 };
 
   /* ---------- live context ---------- */
@@ -221,20 +357,36 @@
     g.master.gain.cancelScheduledValues(t);
     if (instant) g.master.gain.setValueAtTime(v, t); else { g.master.gain.setValueAtTime(g.master.gain.value, t); g.master.gain.linearRampToValueAtTime(v, t + 0.25); }
   }
+  // rain bed: the recorded loop when the bank is in, otherwise filtered noise with synthesized drops
   function ensureRain() {
-    if (rainBed || !g) return;
-    const c = ctx, s = c.createBufferSource(); s.buffer = g.noise; s.loop = true;
+    if (!g) return;
+    const smp = useSamples && !!BANK.rain;
+    if (rainBed && rainBed.smp === smp) return;
+    if (rainBed) { // swap in place (the bank finished decoding while the rain was up)
+      const old = rainBed, t = ctx.currentTime; clearTimeout(old.drops);
+      old.e.gain.cancelScheduledValues(t); old.e.gain.setValueAtTime(Math.max(0.0001, old.e.gain.value), t); old.e.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      try { old.s.stop(t + 1.3); } catch (e) { /* noop */ }
+      rainBed = null;
+    }
+    const c = ctx, s = c.createBufferSource(), e = c.createGain(); e.gain.value = 0.0001; s.loop = true;
+    if (smp) { s.buffer = BANK.rain; s.connect(e); out(g, e, 0.2); s.start(); rainBed = { e, s, smp, k: LV.rain, drops: 0 }; return; }
+    s.buffer = g.noise;
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
-    const e = c.createGain(); e.gain.value = 0.0001;
     s.connect(hp); hp.connect(lp); lp.connect(e); out(g, e, 0.25); s.start();
-    rainBed = { e, drops: 0 };
-    const drip = () => { // sparse drops on the roof, only while the bed is up
-      if (!rainBed) return;
+    rainBed = { e, s, smp, k: 0.05, drops: 0 };
+    const bed = rainBed, drip = () => { // sparse drops on the roof, only while the bed is up
+      if (rainBed !== bed) return;
       if (rainLevel > 0.05 && on && ctx.state === 'running') { const t = ctx.currentTime + Math.random() * 0.2; noise(g, t, 0.02, [['bandpass', 2400 + Math.random() * 4200, 5]], env(ctx, t, 0.001, 0.012, 0.04 * rainLevel * Math.random()), 0.3); }
-      rainBed.drops = setTimeout(drip, 60 + Math.random() * 140);
+      bed.drops = setTimeout(drip, 60 + Math.random() * 140);
     };
     drip();
+  }
+  function rainTo(instant) {
+    if (!rainBed) return;
+    const t = ctx.currentTime, v = rainLevel > 0 ? rainBed.k * rainLevel : 0.0001;
+    rainBed.e.gain.cancelScheduledValues(t); rainBed.e.gain.setValueAtTime(Math.max(0.0001, rainBed.e.gain.value), t);
+    rainBed.e.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + (instant ? 0.05 : 2.2));
   }
 
   const Sound = {
@@ -244,7 +396,10 @@
     /** call from any user gesture: creates / resumes the audio context (browsers require a gesture) */
     unlock() {
       if (!AC) return;
-      if (!ctx) { try { ctx = new AC({ latencyHint: 'interactive' }); g = graph(ctx); setMaster(true); } catch (e) { ctx = null; return; } }
+      if (!ctx) {
+        try { ctx = new AC({ latencyHint: 'interactive' }); g = graph(ctx); setMaster(true); } catch (e) { ctx = null; return; }
+        loadBank(ctx).then(() => { if (rainLevel > 0) { ensureRain(); rainTo(false); } });
+      }
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     },
     /** play a cue now */
@@ -265,23 +420,37 @@
       rainLevel = level || 0;
       if (!ctx) return;
       if (rainLevel > 0) ensureRain();
-      if (!rainBed) return;
-      const t = ctx.currentTime, v = rainLevel > 0 ? 0.05 * rainLevel : 0.0001;
-      rainBed.e.gain.cancelScheduledValues(t); rainBed.e.gain.setValueAtTime(Math.max(0.0001, rainBed.e.gain.value), t);
-      rainBed.e.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + (instant ? 0.05 : 2.2));
+      rainTo(instant);
     },
     toggle(v) { on = v == null ? !on : !!v; save(); if (on) Sound.unlock(); setMaster(); if (on && rainLevel) Sound.ambience('rain', rainLevel); return on; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); save(); setMaster(); return vol; },
     names: Object.keys(V),
+    /** recorded clips decoded so far (0 until the first key press, or when js/sfx_bank.js is missing) */
+    get clips() { return Object.keys(BANK).length; },
+    /** cues that had to fall back to synthesis while in 'samples' mode (should stay empty) */
+    get fallbacks() { return Object.assign({}, FALLBACK); },
+    /** 'samples' (recorded clips, default) or 'synth' (the synthesized fallback voices) */
+    get mode() { return useSamples ? 'samples' : 'synth'; },
+    setMode(m) { useSamples = m !== 'synth'; if (rainLevel > 0 && ctx) { ensureRain(); rainTo(true); } return Sound.mode; },
+    /** resolves once the clip bank is decoded (true) or known to be unavailable (false) */
+    whenLoaded() { if (!ctx) Sound.unlock(); return ctx ? loadBank(ctx) : Promise.resolve(false); },
     /** render a list of [time, name, opts] offline (sound board export / tests); resolves to an AudioBuffer */
     render(list, dur, rate) {
       const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const c = new OAC(2, Math.ceil((rate || 44100) * dur), rate || 44100), og = graph(c);
-      og.master.gain.value = vol * 0.62;
-      list.forEach(([t, n, o]) => V[n](og, t, o || {}));
-      return c.startRendering();
+      const c = new OAC(2, Math.ceil((rate || 44100) * dur), rate || 44100);
+      return loadBank(c).then(() => {
+        const og = graph(c); og.master.gain.value = vol * 0.62;
+        list.forEach(([t, n, o]) => V[n](og, t, o || {}));
+        return c.startRendering();
+      });
     },
   };
+  // decode the clip bank right away in an offline context (no user gesture needed), so the very first
+  // cue after the opening key press already uses the recordings; the buffers are shared with the live context
+  setTimeout(() => {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (OAC && window.SFX_BANK && !bankP) { try { loadBank(new OAC(1, 1, 44100)); } catch (e) { /* the live context will try again */ } }
+  }, 0);
   // the deck starts with a key press or tap, which unlocks audio here
   ['keydown', 'pointerdown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (on) Sound.unlock(); }, { capture: true, passive: true }));
   window.Sound = Sound;

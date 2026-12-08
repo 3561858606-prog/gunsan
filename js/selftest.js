@@ -89,11 +89,12 @@
   // 7 storage (resume position / quality)
   (() => { let ok = false; try { localStorage.setItem('gcp-gunsan-live:t', '1'); ok = localStorage.getItem('gcp-gunsan-live:t') === '1'; localStorage.removeItem('gcp-gunsan-live:t'); } catch (e) { /* */ } rStore(ok ? 'ok' : 'warn', ok ? '위치 저장·이어서 하기(R) 가능' : '저장 불가 — 발표는 되지만 이어서 하기(R)는 동작하지 않음'); })();
 
-  // 8 sound: synthesized in the browser (no files). Needs one click before the browser lets it play.
+  // 8 sound: recorded clips embedded in js/sfx_bank.js (synthesized fallback). Needs one click before the browser lets it play.
   (() => {
     if (!window.Sound || !(window.AudioContext || window.webkitAudioContext)) { rSound('warn', '이 브라우저는 소리를 낼 수 없음 — 발표는 소리 없이 정상 진행'); return; }
     const b = document.createElement('button'); b.className = 'ghost'; b.textContent = '소리 듣기'; b.style.cssText = 'padding:8px 14px;font-size:14px;margin-left:12px';
-    rSound('ok', '파일 없이 브라우저에서 합성 · ' + (Sound.on ? '켜짐' : '꺼짐 (발표 화면에서 M 키)') + ' · 스피커 확인 →');
+    const nClips = window.SFX_BANK ? Object.keys(SFX_BANK).length : 0;
+    rSound(nClips ? 'ok' : 'warn', (nClips ? '녹음 효과음 ' + nClips + '개 내장 (Freesound · CC0)' : 'js/sfx_bank.js 없음 — 합성음으로 대체해 진행') + ' · ' + (Sound.on ? '켜짐' : '꺼짐 (발표 화면에서 M 키)') + ' · 스피커 확인 →');
     T.lastChild.children[2].appendChild(b);
     b.onclick = () => { Sound.unlock(); setTimeout(() => { [['tick', 0], ['whoosh', 0.35], ['stamp', 1.3], ['chime', 1.9]].forEach(([n, d]) => setTimeout(() => Sound.cue(n), d * 1000)); }, 120); };
   })();
