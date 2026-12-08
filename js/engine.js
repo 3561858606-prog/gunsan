@@ -85,17 +85,24 @@
     },
     fadeIn(tl, els, pos, o) { tl.fromTo(els, { autoAlpha: 0 }, Object.assign({ autoAlpha: 1, duration: 0.6, ease: 'power2.out' }, o || {}), pos); return tl; },
     out(tl, els, pos, o) { tl.to(els, Object.assign({ autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, o || {}), pos); return tl; },
+    // a number counting up: one rolling sound that slows with the number, and one click when it settles
     count(tl, el, from, to, pos, dur, f) {
-      const o = { v: from }; f = f || fmt; el.textContent = f(from);
-      let shown = el.textContent;
-      tl.fromTo(o, { v: from }, { v: to, duration: dur || 1.4, ease: 'expo.out', onUpdate: () => { const s = f(o.v); if (s !== shown) { shown = s; sndTl('count', { p: (o.v - from) / ((to - from) || 1) }); } el.textContent = s; } }, pos);
+      const o = { v: from }; f = f || fmt; el.textContent = f(from); dur = dur || 1.4;
+      tl.fromTo(o, { v: from }, { v: to, duration: dur, ease: 'expo.out', onUpdate: () => { el.textContent = f(o.v); } }, pos);
+      const settle = +(dur * 0.62).toFixed(2); // expo.out is within 1.5 % of its value here: the digits stop moving
+      tl.call(sfxFn('roll', { dur: settle }), null, '<'); tl.call(sfxFn('count'), null, '<+=' + settle);
       return tl;
     },
     /** step through discrete strings (IME typing, ticking labels) — seek-safe */
     seq(tl, el, list, pos, dur, ease) {
       const o = { i: 0 }; el.textContent = list[0];
-      let at = 0;
-      tl.fromTo(o, { i: 0 }, { i: list.length - 1, duration: dur, ease: ease || 'none', onUpdate: () => { const j = Math.round(o.i); if (j !== at) { if (j > at) sndTl('key'); at = j; } el.textContent = list[j]; } }, pos);
+      let at = 0; const N = list.length - 1;
+      if (!ease && N > 2) { // a typist's rhythm: uneven gaps between keys (fixed per string, so seeking is safe), not a metronome
+        const R8 = [1.3, 0.6, 0.85, 1.5, 0.7, 1.0, 0.55, 1.2, 0.9, 1.4, 0.65, 1.1], w = Array.from({ length: N }, (_, j) => R8[(j + N) % R8.length]), cum = [0]; // no three gaps alike
+        w.forEach(x => cum.push(cum[cum.length - 1] + x));
+        ease = u => { const t = u * cum[N]; let j = 0; while (j < N - 1 && cum[j + 1] <= t) j++; return (j + Math.min(1, (t - cum[j]) / w[j])) / N; };
+      }
+      tl.fromTo(o, { i: 0 }, { i: list.length - 1, duration: dur, ease: ease || 'none', onUpdate: () => { const j = Math.min(N, Math.floor(o.i + 1e-4)); if (j !== at) { if (j > at) sndTl('key'); at = j; } el.textContent = list[j]; } }, pos);
       return tl;
     },
     draw(tl, path, pos, o) {
@@ -279,8 +286,21 @@
      bars → marker stroke · chart lines → pencil line · card turning → card flip · many small marks → pencil dots.
      Sounds go in as timeline calls, so they only play while a beat plays forward (never on seeks, back-steps,
      jumps or fast-forward). Hand-placed cues (stamp, check steps, chat, proposal…) win: nothing is added within 0.3 s
-     of one, and two motion sounds never start within 0.25 s of each other (the more telling one is kept). */
-  const FOLEY_PRI = { photo: 9, device: 8, map: 8, flip: 8, write: 7, mark: 6, chart: 6, bar: 5, dots: 4, place: 3 };
+     of one, and two motion sounds never start within 0.35 s of each other (the more telling one is kept).
+     Fit: each cue carries where its motion visibly settles (o.land, from the tween's ease: 90 % of the way), and
+     sound.js lands the recording's loudest moment there. A group of cards dealt one after another is one paper
+     gesture (spread) instead of a sound per card.
+     Rhythm, per beat: the first motion is the accent, the next ones step down (×0.82 each, not below half);
+     the same kind again within 0.9 s is dropped, and an evenly spaced run of three keeps only its ends.
+     A beat whose first 0.7 s has no sound at all gets the quiet pencil tick on → (sc.quiet). */
+  const FOLEY_PRI = { photo: 9, device: 8, map: 8, flip: 8, write: 7, mark: 6, chart: 6, bar: 5, dots: 4, spread: 4, place: 3 };
+  // where a tween visibly lands, as a fraction of its duration: the first point its ease passes 90 %
+  function landFrac(tw) {
+    const e = tw.vars.ease, f = typeof e === 'function' ? e : gsap.parseEase(e || 'power1.out');
+    if (typeof f !== 'function') return 0.5;
+    for (let i = 1; i <= 50; i++) { const u = i / 50; if (f(u) >= 0.9) return u; }
+    return 1;
+  }
   function foleyKind(tw) {
     const tg = tw.targets(), el = tg[0], v = tw.vars, from = v.startAt || {};
     if (!el || !el.nodeType || tw.duration() < 0.2) return null;
@@ -295,6 +315,7 @@
     if (has('filter') && (cls('photo') || (el.closest && el.closest('.photo')))) return 'photo';
     if (has('width') || has('scaleX')) return 'bar';
     if (el.matches && el.matches('svg.kmap')) return (has('autoAlpha') || has('attr')) ? 'map' : null;
+    if (tg.length >= 6 && has('scale') && from.scale === 0) return 'dots';                 // grids of marks popping in (S9)
     const entering = (has('autoAlpha') && (from.autoAlpha === 0 || from.opacity === 0)) || (has('opacity') && from.opacity === 0);
     if (!entering) return null;
     if (el.matches && el.matches('.phone, .monitor, .shot')) return 'device';
@@ -311,24 +332,54 @@
       if (fn && fn.__sfx) { fixed.push(a); return; }
       const kind = foleyKind(tw); if (!kind) return;
       const n = tw.targets().length, st = typeof tw.vars.stagger === 'number' ? tw.vars.stagger : (tw.vars.stagger && tw.vars.stagger.each) || 0;
-      const o = { dur: +tw.duration().toFixed(2), n };
-      if (kind === 'place' && n > 1 && st >= 0.12) { for (let i = 0; i < Math.min(n, 3); i++) cand.push({ a: a + i * st, kind, o: { level: 1 - i * 0.15 } }); }
-      else cand.push({ a, kind, o });
+      const one = typeof tw.vars.duration === 'number' ? tw.vars.duration : tw.duration(), land = +(landFrac(tw) * one).toFixed(3);
+      if (kind === 'write') cand.push({ a, kind, o: { dur: +(one + st * (n - 1)).toFixed(2) } });
+      else if (kind === 'place' && n > 1 && st >= 0.12) cand.push({ a, kind: 'spread', o: { span: +(st * (n - 1) + land).toFixed(2), land } });
+      else cand.push({ a, kind, o: { dur: +(kind === 'dots' ? tw.totalDuration() : one).toFixed(2), n, land } });
     });
     cand.sort((x, y) => x.a - y.a || FOLEY_PRI[y.kind] - FOLEY_PRI[x.kind]);
     const keep = [];
     cand.forEach(c => {
       if (fixed.some(f => Math.abs(f - c.a) < 0.3)) return;
-      const near = keep.find(k => Math.abs(k.a - c.a) < 0.25);
+      const near = keep.find(k => Math.abs(k.a - c.a) < 0.35);
       if (near) { if (FOLEY_PRI[c.kind] > FOLEY_PRI[near.kind]) keep.splice(keep.indexOf(near), 1, c); return; }
       keep.push(c);
     });
-    keep.forEach(c => {
+    // phrase each beat: accent, step down, no quick repeats of one kind, no even rattles
+    const beatOf = t => labs.filter(x => x <= t + 1e-6).length, byBeat = {};
+    keep.sort((x, y) => x.a - y.a).forEach(c => (byBeat[beatOf(c.a)] = byBeat[beatOf(c.a)] || []).push(c));
+    const final = [];
+    Object.keys(byBeat).forEach(b => {
+      // cards brought in one by one in quick succession (3+, under 0.45 s apart) are one gesture too
+      const src = [];
+      byBeat[b].forEach(c => {
+        const run = src[src.length - 1];
+        if (c.kind === 'place' && run && run.run && c.a - run.run[run.run.length - 1].a < 0.45) { run.run.push(c); return; }
+        src.push(c.kind === 'place' ? { run: [c] } : c);
+      });
+      const items = src.map(x => !x.run ? x : x.run.length < 3 ? x.run : [{ a: x.run[0].a, kind: 'spread', o: { span: +(x.run[x.run.length - 1].a - x.run[0].a + (x.run[0].o.land || 0.2)).toFixed(2), land: x.run[0].o.land || 0.2 } }]).flat();
+      let list = [];
+      items.forEach(c => { const p = list[list.length - 1]; if (p && p.kind === c.kind && c.a - p.a < 0.9) return; list.push(c); });
+      for (let again = true; again;) {
+        again = false;
+        for (let i = 0; i + 2 < list.length; i++) {
+          const d1 = list[i + 1].a - list[i].a, d2 = list[i + 2].a - list[i + 1].a;
+          if (Math.max(d1, d2) < 0.8 && Math.abs(d1 - d2) < 0.18 * Math.max(d1, d2)) { list.splice(i + 1, 1); again = true; break; }
+        }
+      }
+      list.forEach((c, i) => { c.o.level = (c.o.level || 1) * (i === 0 ? 1 : Math.max(0.5, Math.pow(0.82, i))); });
+      if (list.length >= 3) { const z = list[list.length - 1]; z.o.level = Math.max(z.o.level, 0.72); } // the last one settles the beat
+      final.push(...list);
+    });
+    // beats with nothing audible in their first 0.7 s get the pencil tick when → is pressed
+    const heard = fixed.concat(final.map(c => c.a));
+    sc.quiet = Array.from({ length: sc.beats.length }, (_, k) => { const s0 = k ? tl.labels['b' + (k - 1)] : 0; return k === 0 || s0 == null || !heard.some(t => t >= s0 - 0.02 && t < s0 + 0.7); });
+    final.forEach(c => {
       // a beat's first motions start right on its label; keep the call just past the label so it belongs to this beat
       const lab = labs.filter(x => x <= c.a + 1e-6).pop(), at = lab != null && c.a - lab < 0.025 ? lab + 0.025 : c.a;
       tl.call(sfxFn(c.kind, c.o), null, at);
     });
-    sc.foley = keep.map(c => [Math.round(c.a * 100) / 100, c.kind]);
+    sc.foley = final.map(c => [Math.round(c.a * 100) / 100, c.kind, c.o.land != null ? c.o.land : null, +(c.o.level || 1).toFixed(2)]);
   }
   function labelTime(sc, k) { return sc.tl.labels['b' + k] != null ? sc.tl.labels['b' + k] : sc.tl.duration(); }
   function applyLW(sc, k, instant) {
@@ -439,7 +490,7 @@
     if (Overlay.anyOpen()) return;
     if (finishMotion()) return;
     const sc = D.sc;
-    if (D.beat < sc.beats.length - 1) { D.beat++; snd('tick'); playTo(sc, D.beat); applyBeat(sc, D.beat, false, 1); }
+    if (D.beat < sc.beats.length - 1) { D.beat++; if (!sc.quiet || sc.quiet[D.beat]) snd('tick'); playTo(sc, D.beat); applyBeat(sc, D.beat, false, 1); }
     else if (D.i < D.list.length - 1 && !sc.terminal) go(D.i + 1, 0, { seq: true });
   }
   function prev() {
@@ -540,11 +591,11 @@
         h('div.cap', '보고서 원문은 개인정보 보호를 위해 비공개 · ESC 닫기'));
       v.classList.add('on');
     },
-    openPage(p) { this.list = null; this.page = Math.max(1, Math.min(19, +p || 1)); this.show(); },
+    openPage() { this.openSummary(D.sc.beats[D.beat]); },
     openImg(src, cap) { this.list = [{ src, cap }]; this.page = 0; this.show(); },
     show() {
       const v = $('#viewer'); v.innerHTML = '';
-      const it = this.list ? this.list[this.page] : { src: 'media/report/p' + this.page + '.webp', cap: '최종 보고서(2026. 12. 8.) ' + this.page + ' / 19쪽 · ← → 넘기기 · ESC 닫기' };
+      const it = this.list[this.page];
       v.appendChild(img(it.src)); v.appendChild(h('div.cap', it.cap || ''));
       if (!this.list) {
         v.appendChild(h('div.nav', { style: { left: '10px' }, onclick: e => { e.stopPropagation(); this.step(-1); } }, '‹'));

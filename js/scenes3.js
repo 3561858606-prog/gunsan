@@ -24,8 +24,11 @@
       el.appendChild(q);
       gsap.set([...steps, q], { autoAlpha: 0 });
       R.in(tl, list.children, 0.2, { stagger: 0.09 }); tl.mark();
-      tl.to(list, { opacity: 0.4, duration: 0.6 }); R.in(tl, q, '<'); R.in(tl, steps, '<+=0.6', { stagger: 0.35 });
-      { const s0 = tl.recent().startTime(); steps.forEach((_, i) => tl.call(U.sfx('step', { i, muted: i === steps.length - 1 }), null, s0 + i * 0.35 + 0.08)); }
+      tl.to(list, { opacity: 0.4, duration: 0.6 }); R.in(tl, q, '<');
+      { // the lights come on quickly while there is evidence, then the last step waits a moment longer
+        const s0 = tl.recent().startTime() + 0.6, OFF = [0, 0.3, 0.64, 1.02, 1.62];
+        steps.forEach((st, i) => { R.in(tl, st, s0 + OFF[i]); tl.call(U.sfx('step', { i, muted: i === steps.length - 1 }), null, s0 + OFF[i] + 0.08); });
+      }
       tl.mark();
     },
   };
@@ -54,7 +57,7 @@
       el.append(lead, ws, lead2);
       const quote = U.head('h-l', 96, 300, 1728, '부족한 것은 매력이 아니라\n청년이 머물고 다시 찾을 이유,\n그리고 _정확한 정보_였다.', { color: PAPER, fontWeight: 500 });
       const qs = at('div.src', 96, 690, 1000, { text: '보고서 17쪽 「활동 소감」 원문' });
-      const rel = at('div', 96, 800, 1728, { style: { color: PAPER } }, h('div', { html: '수도권에 사는 대학생도 <b style="color:#E2A93B">관계인구</b>로서, 작지만 실제적인 변화를 만들 수 있다.', style: { font: '500 34px/1.5 var(--sans)', letterSpacing: '-.02em' } }), h('div.src', { text: '보고서 17쪽', style: { marginTop: 10 } }));
+      const rel = at('div', 96, 800, 1728, { style: { color: PAPER } }, h('div', { html: '지방의 문제만이 아니었다 — 수도권에 사는 <b style="color:#E2A93B">우리의 선택과 인식</b>도 이 구조의 일부였다.', style: { font: '500 34px/1.5 var(--sans)', letterSpacing: '-.02em' } }), h('div.src', { text: '요약문 5. 시민적 성찰', style: { marginTop: 10 } }));
       el.append(quote, qs, rel);
       gsap.set([qs, rel], { autoAlpha: 0 }); gsap.set(quote.querySelectorAll('.wi'), { yPercent: 112 });
       R.in(tl, lead, 0.2); R.in(tl, ws.children, 0.6, { stagger: 0.25 }); R.in(tl, lead2, 1.4); tl.mark();
@@ -87,7 +90,7 @@
       const d1 = dot(SEO, '서울'), d2 = dot(GUN, '군산', true);
       el.append(d1, d2);
       const t = U.head('h-xl', 96, 330, 900, '한 줄로 잇다', { color: PAPER });
-      const s = at('div.body', 100, 520, 820, { html: '꼭 이사하지 않아도 —<br>다시 찾고, 쓰고, 알리는 관계로.', style: { color: '#C9CDD0' } });
+      const s = at('div.body', 100, 520, 820, { html: '꼭 이사하지 않아도 —<br>다시 찾고, 쓰고, 알리고, 제안하는 관계로.', style: { color: '#C9CDD0' } });
       el.append(t, s);
       const ph = U.photo(1000, 150, 824, 618, 'media/img/fig28.jpg', '50% 55%');
       const thanks = U.head('h-xxl', 90, 410, 900, '감사합니다', { color: PAPER, fontSize: 150 });
@@ -109,7 +112,26 @@
       const tabs = at('div', 96, 140, 1728, { style: { display: 'flex', gap: 12, pointerEvents: 'auto' } });
       const body = at('div', 96, 220, 1728, { style: { height: 800, overflow: 'auto', color: PAPER, pointerEvents: 'auto' } });
       const panes = {
-        '보고서 원문': () => h('div', { style: { maxWidth: 1100 } }, h('div.body', { text: '최종 보고서(2026. 12. 8.) 원문에는 학번·연락처·대화 상대 등 개인정보가 있어 공개본에는 싣지 않았습니다.' }), h('div.body-s', { text: '각 장면 아래의 출처 표시를 누르면 그 내용의 요약과 보고서 쪽수를 볼 수 있습니다. 활동 증거 이미지는 ‘현장 증거’ 탭에 있습니다(이름·번호 가림).', style: { marginTop: 24, color: '#C9CDD0' } })),
+        '보고서 원문': () => h('div', { style: { maxWidth: 1100 } }, h('div.body', { text: '최종 보고서(2026. 12. 8.) 원문에는 개인정보가 있어 공개본에는 싣지 않았습니다.' }), h('div.body-s', { text: '각 장면 아래의 출처 표시를 누르면 그 내용의 요약과 보고서 쪽수를 볼 수 있습니다. 활동 증거 이미지는 ‘현장 증거’ 탭에 있습니다(이름·번호 가림).', style: { marginTop: 24, color: '#C9CDD0' } })),
+        '활동 영역 · 방법': () => {
+          const SUM = [['경제정의·노동', '일자리 격차와 청년 유출 · 상권 침체'], ['주거·공간', '수도권 과밀과 비수도권 쇠퇴 · 교통과 정주 여건'], ['지역·자치·공동체', '관계인구 · 지역 소비 · 시민제안']];
+          const M = [['1범주', '문헌조사', '국내외 현황 · 원인 · 정부와 민간 정책', 'Ⅰ–Ⅱ'], ['1범주', '심층인터뷰', '시장 상인·주민 10명 · 군산 청년 2명 · 사이트 사용자 10명', 'S11 · S17'], ['1범주', '참여관찰', '시장 답사 · 불꽃축제와 귀갓길', 'S11 · S13'],
+            ['2범주', '체험 활동', '상품권 10만 원 구매 · 가맹점 3곳 결제', 'S12'], ['2범주', '입법·정책 제안', '군산 시민광장 시민제안 3가지 (12. 8. 제출)', 'S18'], ['2범주', '미디어 제작', '카드뉴스 6건 · 가맹점 찾기 웹사이트', 'S14 – S16']];
+          const top = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 22, marginBottom: 40 } }, SUM.map(([a, b]) => h('div', { style: { borderTop: '2px solid #E2A93B', paddingTop: 16 } }, h('div', { text: a, style: { font: '600 34px/1.3 var(--sans)' } }), h('div', { text: b, style: { font: '400 21px/1.5 var(--sans)', color: '#C9CDD0', marginTop: 8 } }))));
+          const t = h('div');
+          M.forEach(([c, a, b, sc]) => t.appendChild(h('div', { style: { display: 'grid', gridTemplateColumns: '120px 260px 1fr 180px', alignItems: 'center', minHeight: 64, borderTop: '1px solid rgba(236,231,220,.18)' } }, h('span.mono', { text: c, style: { color: '#8D99A3', fontSize: 18 } }), h('span', { text: a, style: { font: '600 28px/1.3 var(--sans)' } }), h('span', { text: b, style: { font: '400 22px/1.4 var(--sans)', color: '#C9CDD0' } }), h('span.mono', { text: sc, style: { color: '#E2A93B', fontSize: 18 } }))));
+          return h('div', h('div.lab', { text: '활동 영역 3', style: { marginBottom: 14 } }), top, h('div.lab', { text: '활동 방법 6 — 1범주 탐색 · 2범주 실천', style: { marginBottom: 6 } }), t, h('div.src', { text: '요약문(GCP 최종보고서 요약문) 체크 항목 · 설문조사는 선택하지 않음 · 오른쪽은 해당 장면', style: { marginTop: 18 } }));
+        },
+        '행정 지정 현황': () => {
+          const row = (a, b, c, hl) => h('div', { style: { display: 'grid', gridTemplateColumns: '420px 280px 1fr', alignItems: 'center', minHeight: 66, borderTop: '1px solid rgba(236,231,220,.18)', color: hl ? PAPER : '#C9CDD0' } }, h('span', { text: a, style: { font: '600 26px/1.3 var(--sans)' } }), h('span.big', { text: b, style: { fontSize: 30 } }), h('span', { text: c, style: { font: '500 24px/1.4 var(--sans)', color: hl ? CORAL : '#C9CDD0' } }));
+          const t = h('div', { style: { maxWidth: 1300 } },
+            h('div', { style: { display: 'grid', gridTemplateColumns: '420px 280px 1fr', font: '500 16px/2.6 var(--mono)', color: '#8D99A3' } }, h('span', '구분'), h('span', '지정 수'), h('span', '군산')),
+            row('인구감소지역 (행정안전부)', '92곳', '포함되지 않음', true), row('인구감소관심지역 (행정안전부)', '18곳', '포함되지 않음', true),
+            row('보고서 8쪽 기재 (이전 기준)', '89곳', '포함되지 않음'), row('지방소멸위험지수', '—', '2022년 소멸위험지역 신규 포함 (보고서 8쪽)'));
+          return h('div', t,
+            h('div.body-s', { text: '두 명단에 없다는 것은 이 두 가지 지정에 들지 않았다는 뜻입니다. 다른 공식 지원이 전혀 없다는 뜻은 아닙니다. 소멸위험지수와 행정 지정은 판단 기준이 다릅니다.', style: { marginTop: 26, maxWidth: 1300, color: '#D7D3CB' } }),
+            h('div.src', { text: '행정안전부 「인구감소지역 지정」 2026. 10. 20. 시행 · 2026. 12. 8. 누리집 확인 · 행정구역명은 2024. 1. 18.부터 전북특별자치도 군산시', style: { marginTop: 18 } }));
+        },
         '현장 증거': () => {
           const EV = [['interview', 'jpg', '11. 14. 현장 인터뷰', '보고서 10쪽'], ['trial', 'jpg', '12. 7. 사용자 인터뷰', '보고서 14쪽'], ['calls', 'webp', '12. 7. 전화 확인 · 번호 가림', '보고서 14쪽'],
             ['chat1', 'webp', '온라인 인터뷰 ① · 이름 가림', '보고서 14쪽'], ['chat2', 'webp', '온라인 인터뷰 ② · 이름 가림', '보고서 14쪽'], ['ig-profile', 'webp', '@gunsan_sp 계정 화면', '보고서 12쪽'],

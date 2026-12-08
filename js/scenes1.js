@@ -174,9 +174,13 @@
       [['Ⅰ', '왜 수도권으로 모이는가'], ['Ⅱ', '군산'], ['Ⅲ', '군산에서 한 일'], ['Ⅳ', '결과와 성찰']].forEach(([n, s]) =>
         route.appendChild(h('div', { style: { paddingTop: 24 } }, h('div', { text: n, style: { font: '600 46px/1 var(--serif)', color: GINKGO } }), h('div', { text: s, style: { font: '500 30px/1.4 var(--sans)', marginTop: 14, letterSpacing: '-.02em' } }))));
       el.appendChild(route); gsap.set(route.children, { autoAlpha: 0 });
+      const self = at('div', 100, 590, 1260, { style: { color: PAPER } },
+        h('div', { html: '이 문제의 <b style="color:#E2A93B;font-weight:600">수혜자</b>이자 <b style="color:#E2A93B;font-weight:600">원인 제공자</b>로서 던진 질문', style: { font: '500 36px/1.3 var(--serif)', letterSpacing: '-.02em' } }),
+        h('div.src', { text: '요약문 1. 주제, 문제의식, 필요성', style: { marginTop: 8 } }));
+      el.appendChild(self); gsap.set(self, { autoAlpha: 0 });
       R.words(tl, t, 0.3, { duration: 1.2, stagger: 0.09 }); R.words(tl, sub, 0.9); R.in(tl, off, 1.3); R.in(tl, team, 1.4); tl.mark();
       R.out(tl, off); tl.to([t, sub], { y: -40, duration: 0.9, ease: 'power3.inOut' }, '<');
-      R.in(tl, route.children, '-=0.4', { stagger: 0.12 }); tl.mark();
+      R.in(tl, self, '-=0.3'); R.in(tl, route.children, '+=0.2', { stagger: 0.12 }); tl.mark();
     },
   };
 
@@ -448,14 +452,16 @@
     theme: 'rain', fx: { rain: 0.18 },
     line: ['hide', undefined, { pts: Shape.h(560, 1360, 720), c: GINKGO, o: 1, w: 2.5, draw: true }],
     build(el, tl) {
-      U.kicker(el, 'Ⅱ', '군산 — 지원 체계 밖');
-      const g = at('div', 96, 250, 900, { style: { color: PAPER } });
-      const grid = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(15,1fr)', gap: 10, width: 820, marginTop: 26 } }, Array.from({ length: 89 }, () => h('span', { style: { aspectRatio: '1', background: 'rgba(236,231,220,.55)', borderRadius: 2 } })));
-      g.append(h('div.lab', '행정안전부 인구감소지역 89곳 · 관심지역'), grid);
+      U.kicker(el, 'Ⅱ', '군산 — 소멸위험과 행정 지정');
+      const g = at('div', 96, 236, 900, { style: { color: PAPER } });
+      const cells = (n, st) => h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(18,1fr)', gap: 8, width: 820, marginTop: 18 } }, Array.from({ length: n }, () => h('span', { style: Object.assign({ aspectRatio: '1', borderRadius: 2 }, st) })));
+      const grid = cells(92, { background: 'rgba(236,231,220,.55)' }), grid2 = cells(18, { border: '2px solid rgba(226,169,59,.75)' });
+      g.append(h('div.lab', '인구감소지역 92곳'), grid, h('div.lab', { text: '인구감소관심지역 18곳', style: { marginTop: 34 } }), grid2);
       const out = at('div', 1170, 250, 650, { style: { color: PAPER } },
         h('div', { style: { width: 120, height: 120, border: '4px solid ' + CORAL, borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', font: '700 30px/1 var(--sans)', color: CORAL } }, '군산'),
         h('div.body', { html: '2022 소멸위험지역 신규 포함<br>2024 도내 소멸위험진입지역 6곳 중 하나', style: { marginTop: 30, fontSize: 28 } }),
-        h('div', { class: 'h-m', html: words('공식 지원 체계 *밖*'), style: { marginTop: 30 } }));
+        h('div.body', { html: '두 명단 모두 <b style="color:' + CORAL + '">미포함</b>', style: { marginTop: 14, fontSize: 28 } }),
+        h('div', { class: 'h-m', html: words('소멸위험과\n*행정 지정*의 차이'), style: { marginTop: 30 } }));
       el.append(g, out);
       const pol = at('div', 96, 200, 1100, { style: { color: PAPER } });
       [['고향사랑기부제', '2024년 약 4억 8,300만 원 모금 (목표의 166%)'], ['청년 정책', '청년뜰 창업 지원 · 월세 지원 · 구직활동수당 · 지역정착수당'], ['전입·정착 지원', '전입자 평생학습 강좌 무료 · 주소 갖기 캠페인'], ['보육·교육', '공공학습 플랫폼 · 중·고등학생 시내버스 무상'], ['지역경제', '군산사랑상품권 + 공공배달앱 연계']].forEach(([a, b]) =>
@@ -467,7 +473,7 @@
       const q = U.head('h-l', 96, 420, 1728, '그렇다면,\n수도권에 사는 대학생인 _우리는?_', { textAlign: 'center', color: PAPER });
       const qs = at('div.body', 96, 760, 1728, { text: '지자체의 힘만으로는 청년 유출을 되돌리기 어렵다 — 보고서의 결론', style: { textAlign: 'center', color: '#8D99A3', fontSize: 26 } });
       el.append(q, qs); gsap.set(qs, { autoAlpha: 0 });
-      R.in(tl, g, 0.2); tl.fromTo(grid.children, { scale: 0 }, { scale: 1, duration: 0.4, stagger: 0.008, ease: 'back.out(2)' }, 0.4); R.in(tl, out, 1.2); tl.mark();
+      R.in(tl, g, 0.2); tl.fromTo(grid.children, { scale: 0 }, { scale: 1, duration: 0.4, stagger: 0.008, ease: 'back.out(2)' }, 0.4); tl.fromTo(grid2.children, { scale: 0 }, { scale: 1, duration: 0.4, stagger: 0.02, ease: 'back.out(2)' }, 1.1); R.in(tl, out, 1.5); tl.mark();
       R.out(tl, [g, out]); tl.set([pol, job], { autoAlpha: 1 }); R.in(tl, pol.children, '+=0.05', { stagger: 0.08 }); R.in(tl, job.children, '-=0.4', { stagger: 0.12 }); tl.mark();
       R.out(tl, [pol, job]); R.words(tl, q, '+=0.1', { duration: 1.2 }); R.in(tl, qs, '-=0.3'); tl.mark();
     },

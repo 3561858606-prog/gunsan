@@ -554,7 +554,7 @@
       R.words(tl, top, '>-0.05');
       const n0 = tl.recent().startTime() + 0.35;
       nodes.forEach((nd, i) => {
-        const at0 = n0 + i * 0.32 + (i >= 3 ? 0.55 : 0);
+        const at0 = n0 + [0, 0.26, 0.64, 0.96, 1.28, 1.6, 1.92][i] + (i >= 3 ? 0.55 : 0); // three stations in a quickening run, then the wait
         tl.fromTo(nd[0], { autoAlpha: 0, scale: 0.2 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, at0);
         R.in(tl, [nd[1], nd[2]], at0 + 0.05, { stagger: 0.08, y: 16 });
         if (i < 4) tl.call(U.sfx('step', { i, muted: i === 3 }), null, at0 + 0.04);

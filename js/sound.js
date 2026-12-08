@@ -8,10 +8,12 @@
 
    Palette — one physical material per kind of motion (the deck is paper and a pencil line):
      turn     a real page turn, its flap landing on the crossfade — every scene change   ← 196577 · 457767 · 397551
-     act      a page turn, then a Tibetan bowl (one note higher per act) — act cards Ⅰ–Ⅳ ← 421829
-     tick     a pencil set down on paper — every beat forward                             ← 632474
-     write    a short pencil writing gesture — headline words rising in                   ← 335519 · 565206
-     place    a sheet slid onto the table — cards, notes and figures arriving             ← 46631
+     act      one physical sound per act card, nothing else: Ⅰ a book closed · Ⅱ a ship's horn far off ·
+              Ⅲ an office stamp · Ⅳ a pen put down                                       ← 256472 · 541608 · 514486 · 378395
+     tick     a pencil set down / tapped — a beat forward that has no other sound         ← 632474 · 339951
+     write    a short pencil writing gesture — headline words rising in                   ← 335519 · 565206 · 365891
+     place    a sheet slid onto the table, landing as the card lands — cards, notes       ← 46631 · 464302 · 211246 · 46625
+     spread   one continuous paper gesture — a group of cards laid out one after another ← 46631 · 211246
      photo    a photo print slid across wood — photos developing                          ← 470189
      device   a phone set down on a table — phones, monitors and screenshots              ← 637747
      map      a paper map unfolded — maps appearing / zooming                             ← 447931
@@ -23,7 +25,8 @@
      flip     a card flipped on a table — the address card turning                        ← 84322
      click    a mouse click — the site demo's filters, the submit button, on-screen buttons ← 678248
      pop      a fingertip on phone glass — chat messages appearing                        ← 704862
-     count    a mechanical tally counter — numbers counting up                            ← 664698
+     roll     a bicycle freewheel coasting to a stop — numbers counting up                ← 156996
+     count    a tally counter click — the number settling on its value                     ← 664698
      key      laptop keys — the typing in the cold open                                   ← 346589
      stamp    a traditional rubber stamp — "사용 불가"                                     ← 470710
      chime    a wine glass, tapped twice — audience vote (O / X); once under "제출"         ← 573157
@@ -33,6 +36,10 @@
      paper    an envelope slid across a desk — report / proposal pages                    ← 444431
      bloom    the bowl struck once more, then sung — "감사합니다"                           ← 421829 · 202004
    Beds (very low, only where the scene is a real place): rain ← 200273 · a Seoul street market (S11–S12) ← 405399
+   Timing and rhythm (with engine.js autoFoley): a motion's sound is landed — its loudest moment falls where the
+   motion visibly settles (o.land), and the take is chosen for that shape and length. Within a beat the first motion
+   is the accent and later ones are quieter; repeats of one kind and evenly spaced runs are thinned; takes rotate
+   and are loudness-matched at load, so no two in a row are the same recording.
    Mix: every voice passes a gentle 2.2 kHz dip (−3.5 dB) so cues never sit on top of speech intelligibility.
 */
 (function () {
@@ -224,7 +231,7 @@
   // The bank is base64 MP3 inside a script (a file:// page cannot fetch audio). It is decoded once, at page
   // load, into AudioBuffers shared by every context. Clips play dry and at their recorded speed (small ±4 %
   // variations only). A voice returns false when its clip is missing; the synthesized voice plays instead.
-  const BANK = {}, PK = {};
+  const BANK = {}, PK = {}, RMS = {};
   let bankP = null, useSamples = true;
   const META = () => window.SFX_META || {};
   function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
@@ -241,12 +248,15 @@
     return o;
   }
   // where the loudest moment of a clip is (s) — used to land a page turn's flap on the crossfade
-  function peakAt(b) { const d = b.getChannelData(0); let m = 0, at = 0; for (let i = 0; i < d.length; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > m) { m = v; at = i; } } return at / b.sampleRate; }
+  // (the loudest 10 ms, not the single largest sample, so a click inside a slide does not move the landing)
+  function peakAt(b) { const d = b.getChannelData(0), W = Math.max(1, Math.round(b.sampleRate * 0.01)); let acc = 0, m = 0, at = 0; for (let i = 0; i < d.length; i++) { acc += d[i] * d[i]; if (i >= W) acc -= d[i - W] * d[i - W]; if (acc > m) { m = acc; at = i - W / 2; } } return Math.max(0, at) / b.sampleRate; }
+  // loudness of a clip's busiest 300 ms — takes of one family are matched to their median at play time
+  function rmsOf(b) { const d = b.getChannelData(0), W = Math.max(1, Math.round(b.sampleRate * 0.3)); let acc = 0, best = 0; for (let i = 0; i < d.length; i++) { acc += d[i] * d[i]; if (i >= W) acc -= d[i - W] * d[i - W]; if (acc > best) best = acc; } return Math.sqrt(best / W) || 1e-4; }
   function loadBank(c) {
     if (bankP) return bankP;
     const src = window.SFX_BANK;
     if (!src || !window.atob) return (bankP = Promise.resolve(false));
-    bankP = Promise.all(Object.keys(src).map(k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); PK[k] = peakAt(BANK[k]); }, () => {})))
+    bankP = Promise.all(Object.keys(src).map(k => decode(c, b64(src[k])).then(b => { BANK[k] = trim(c, b, (META()[k] || {}).loop); PK[k] = peakAt(BANK[k]); RMS[k] = rmsOf(BANK[k]); }, () => {})))
       .then(() => Object.keys(BANK).length > 0);
     return bankP;
   }
@@ -260,7 +270,25 @@
     if (!useSamples || !have.length) return null;
     let k = have[Math.floor(Math.random() * have.length)];
     if (have.length > 1 && k === lastTake[base]) k = have[(have.indexOf(k) + 1) % have.length];
-    lastTake[base] = k; return k;
+    lastTake[base] = k; if (Sound.ontake) { try { Sound.ontake(base, k); } catch (e) { /* test hook */ } } return k;
+  }
+  const famRef = {};
+  // gain that brings one take to the median loudness of its family (within ±6 dB)
+  function norm(base, k) {
+    if (famRef[base] == null) { const r = Object.keys(RMS).filter(n => n.replace(/\d+$/, '') === base).map(n => RMS[n]).sort((a, b) => a - b); famRef[base] = r.length ? r[r.length >> 1] : 0; }
+    return famRef[base] && RMS[k] ? Math.max(0.5, Math.min(2, famRef[base] / RMS[k])) : 1;
+  }
+  // pick the take whose shape fits the motion: its loudest moment near `land` s in, its length near `len` s;
+  // a random choice among those that fit about as well as the best (at least three), never the one played last
+  function fit(base, n, land, len) {
+    const have = Array.from({ length: n }, (_, i) => base + (i + 1)).filter(k => BANK[k]);
+    if (!useSamples || !have.length) return null;
+    const score = k => Math.abs(PK[k] - land) + 0.35 * Math.abs(BANK[k].duration - len);
+    const srt = have.slice().sort((a, b) => score(a) - score(b)), lim = score(srt[0]) + 0.3;
+    let best = srt.filter((k, i) => i < 3 || score(k) <= lim);
+    if (best.length > 1) best = best.filter(k => k !== lastTake[base]);
+    const k = best[Math.floor(Math.random() * best.length)];
+    lastTake[base] = k; if (Sound.ontake) { try { Sound.ontake(base, k); } catch (e) { /* test hook */ } } return k;
   }
   // play one clip, dry: rate, gain, off (s into the clip), dur (s, with fades), lp/hp (Hz), loop
   function clip(g, name, t, o) {
@@ -281,20 +309,25 @@
     return { s, e, d };
   }
   // start a clip so that its loudest moment lands at time `land` (never before t)
+  // o.tail (s) keeps only that much after the peak, faded
   function landed(g, name, t, land, o) {
-    const at = land - (PK[name] || 0);
-    return clip(g, name, Math.max(t, at), Object.assign({}, o, { off: Math.max(0, t - at) }));
+    const r = (o && o.rate) || 1, at = land - (PK[name] || 0) / r, off = Math.max(0, t - at) * r, st = Math.max(t, at); // off is in clip time
+    const x = Object.assign({}, o, { off });
+    if (o && o.tail) { const left = (BANK[name].duration - off) / r, want = (PK[name] - off) / r + o.tail; if (want < left) { x.dur = want; x.fadeOut = Math.min(0.2, o.tail * 0.6); } }
+    return clip(g, name, st, x);
   }
+  // a single-take voice, landed when the engine says where the motion settles
+  const one = (g, name, t, o, gain, rate) => { if (!has(name)) return false; const x = { gain: gain * lv(o) * rnd(0.9, 1.05), rate: rate || 1 }; if (o.land != null) landed(g, name, t, t + o.land, Object.assign(x, { tail: 0.5 })); else clip(g, name, t, x); };
   const GLASS_UP = 1.122, GLASS_DOWN = 0.891; // ± a whole tone: the glass is only nudged, never re-pitched far
-  const BOWL_ACT = [0.786, 0.882, 1.049, 1.177]; // bowl (280 Hz) → A3 B3 D4 E4, one step up per act
   // clip gains (before the master), set with presentation_src/tools/sfx_levels.mjs against the mix the deck was tuned with
   const LV = {
     tick: 0.05, tap: 0.05, click: 0.09, turn: 0.24, pen: 0.065, chart: 0.09, write: 0.067, place: 0.1, photo: 0.12, device: 0.11, map: 0.08,
     mark: 0.036, bar: 0.05, check: 0.085, dot: 0.035, flip: 0.12, pop: 0.09, count: 0.07, key: 0.16, stamp: 0.6,
-    glass: 0.24, sand: 0.088, boom: 0.185, rain: 0.15, market: 0.09, sw: 0.24, bowl: 0.4, sing: 0.24, paper: 0.095,
+    glass: 0.24, sand: 0.088, boom: 0.185, rain: 0.15, market: 0.057, sw: 0.24, bowl: 0.4, sing: 0.24, paper: 0.095,
+    spread: 0.16, roll: 0.12, act: [0.34, 0.1, 0.47, 0.67], // act: book · horn · stamp · pen (set with sfx_levels.mjs: ≈ −29…−36 dB rms, peaks ≤ −9 dB)
   };
   const SMP = {
-    tick(g, t, o) { if (!has('tick')) return false; clip(g, 'tick', t, { rate: o.pitch || 1, gain: LV.tick * lv(o) }); },
+    tick(g, t, o) { const k = take('tick', 4, ['tick', 'tick2', 'tick3', 'tick4']); if (!k) return false; clip(g, k, t, { rate: (o.pitch || 1) * rnd(0.97, 1.03), gain: LV.tick * lv(o) * rnd(0.85, 1.05) }); },
     tap(g, t) { if (!has('click')) return false; clip(g, 'click', t, { rate: rnd(0.97, 1.03), gain: LV.tap }); },
     click(g, t, o) { if (!has('click')) return false; clip(g, 'click', t, { rate: rnd(0.97, 1.03), gain: LV.click * lv(o) }); },
     // scene change: a page turn whose flap lands where the two scenes cross (≈0.4 s; back-steps are quicker and softer)
@@ -304,11 +337,10 @@
       landed(g, k, t, t + (back ? 0.24 : 0.4), { gain: LV.turn * lv(o) * (back ? 0.55 : 1) * (dark ? 0.85 : 1), lp: dark ? 7000 : 0, rate: rnd(0.97, 1.03) });
     },
     whoosh(g, t, o) { return SMP.turn(g, t, o); }, // older name for the scene-change cue
+    // act card: one sound of its own, landing as the numeral rises (≈0.45 s), nothing else
     act(g, t, o) {
-      if (!has('bowl')) return false;
-      const n = Math.max(0, Math.min(3, o.n || 0)), k = take('turn', 6, ['turn3', 'turn4', 'turn6']);
-      if (k) landed(g, k, t, t + 0.3, { gain: LV.turn * 0.6, lp: 7000 });   // the page turns…
-      clip(g, 'bowl', t + 0.45, { rate: BOWL_ACT[n], gain: LV.bowl });        // …and the bowl is struck as the numeral rises
+      const n = Math.max(0, Math.min(3, o.n || 0)), k = 'act' + (n + 1); if (!has(k)) return false;
+      landed(g, k, t, t + 0.45, { gain: LV.act[n] });
     },
     pen(g, t, o) {
       if (!has('pen')) return false;
@@ -321,31 +353,52 @@
       const d = Math.min(3, Math.max(0.35, o.dur || 0.8)), room = Math.max(0, Math.min(3.8, BANK.pen.duration) - d);
       clip(g, 'pen', t, { off: Math.random() * room, dur: d, fadeIn: 0.04, fadeOut: Math.min(0.2, d * 0.3), gain: LV.chart * lv(o) });
     },
+    // headline words: a writing gesture about as long as the words take to rise
     write(g, t, o) {
-      const k = take('write', 4); if (!k) return false;
-      const d = Math.min(BANK[k].duration, Math.max(0.4, (o.dur || 1) * 0.7));
-      clip(g, k, t, { dur: d, fadeOut: Math.min(0.25, d * 0.4), gain: LV.write * lv(o), rate: rnd(0.96, 1.04) });
+      const want = Math.max(0.4, (o.dur || 1) * 0.65), k = fit('write', 9, 0.15, want); if (!k) return false;
+      const d = Math.min(BANK[k].duration, Math.max(0.4, want));
+      clip(g, k, t, { dur: d, fadeOut: Math.min(0.25, d * 0.4), gain: LV.write * lv(o) * norm('write', k) * rnd(0.88, 1.05), rate: rnd(0.97, 1.03) });
     },
-    place(g, t, o) { const k = take('place', 3); if (!k) return false; clip(g, k, t, { gain: LV.place * lv(o), rate: rnd(0.96, 1.04) }); },
-    photo(g, t, o) { if (!has('photo')) return false; clip(g, 'photo', t, { gain: LV.photo * lv(o), rate: rnd(0.96, 1.04) }); },
-    device(g, t, o) { if (!has('device')) return false; clip(g, 'device', t, { gain: LV.device * lv(o) }); },
-    map(g, t, o) { if (!has('map')) return false; clip(g, 'map', t, { gain: LV.map * lv(o) }); },
+    // a sheet slid onto the table, its loudest moment where the card lands
+    place(g, t, o) {
+      const land = o.land != null ? o.land : 0.2, k = fit('place', 9, land, land + 0.45); if (!k) return false;
+      landed(g, k, t, t + land, { gain: LV.place * lv(o) * norm('place', k) * rnd(0.88, 1.05), rate: rnd(0.97, 1.03), tail: 0.4 });
+    },
+    // a group laid out one after another: one continuous gesture across the group, then the last card lands
+    spread(g, t, o) {
+      const k = take('spread', 3); if (!k) return false;
+      const span = Math.max(0.5, o.span || 1), len = BANK[k].duration, d = Math.min(len, span + 0.25);
+      clip(g, k, t, { off: Math.random() * Math.max(0, len - d), dur: d, fadeIn: Math.min(0.15, d * 0.2), fadeOut: Math.min(0.35, d * 0.35), gain: LV.spread * lv(o) * norm('spread', k) });
+      SMP.place(g, t + Math.max(0, span - (o.land != null ? o.land : 0.2)), { land: o.land != null ? o.land : 0.2, level: lv(o) * 0.5 });
+    },
+    photo(g, t, o) { return one(g, 'photo', t, o, LV.photo, rnd(0.97, 1.03)); },
+    device(g, t, o) { return one(g, 'device', t, o, LV.device); },
+    map(g, t, o) { return one(g, 'map', t, o, LV.map); },
     mark(g, t, o) {
       const k = take('mark', 2); if (!k) return false;
       const d = Math.min(BANK[k].duration, Math.max(0.4, o.dur || 1));
       clip(g, k, t, { dur: d, fadeOut: Math.min(0.25, d * 0.3), gain: LV.mark * lv(o) });
     },
-    bar(g, t, o) { const k = take('bar', 2); if (!k) return false; clip(g, k, t, { gain: LV.bar * lv(o), rate: rnd(0.96, 1.04) }); },
-    check(g, t, o) { const k = take('check', 2); if (!k) return false; clip(g, k, t, { gain: LV.check * lv(o), rate: rnd(0.97, 1.03) }); },
-    flip(g, t, o) { if (!has('flip')) return false; clip(g, 'flip', t, { gain: LV.flip * lv(o) }); },
-    dots(g, t, o) { // pencil dots, one after another, across the reveal
+    bar(g, t, o) { const k = take('bar', 2); if (!k) return false; clip(g, k, t, { gain: LV.bar * lv(o) * rnd(0.88, 1.05), rate: rnd(0.96, 1.04) }); },
+    // a check mark; in a run of steps each one is a little lighter than the one before
+    check(g, t, o) { const k = take('check', 2); if (!k) return false; clip(g, k, t, { gain: LV.check * lv(o) * Math.max(0.6, 1 - 0.09 * (o.i || 0)) * rnd(0.88, 1.05), rate: rnd(0.95, 1.05) }); },
+    flip(g, t, o) { return one(g, 'flip', t, o, LV.flip); },
+    // pencil dots across a reveal: quick at first and thinning out, like the marks appearing (never an even rattle)
+    dots(g, t, o) {
       if (!has('tick')) return false;
-      const c = o.n || 8, n = c <= 12 ? Math.max(3, Math.min(8, c)) : Math.max(6, Math.min(9, Math.round(c / 8))), d = Math.max(0.3, (o.dur || 1) * 0.85);
-      for (let i = 0; i < n; i++) clip(g, 'tick', t + (i / n) * d + rnd(0, 0.03), { rate: rnd(0.9, 1.15), gain: LV.dot * rnd(0.6, 1) });
+      const c = o.n || 8, n = c <= 12 ? Math.max(3, Math.min(7, c)) : Math.max(5, Math.min(8, Math.round(c / 10))), d = Math.max(0.3, (o.dur || 1) * 0.9);
+      for (let i = 0; i < n; i++) { const u = i / n, at = d * (1 - Math.pow(1 - u, 1.8)) + rnd(-0.02, 0.04); clip(g, 'tick', t + Math.max(0, at), { rate: rnd(0.88, 1.15), gain: LV.dot * rnd(0.55, 1) * (1 - 0.4 * u) }); }
     },
     pop(g, t, o) { const k = take('msg', 3); if (!k) return false; clip(g, k, t, { gain: LV.pop * lv(o), rate: rnd(0.97, 1.03) }); },
-    key(g, t) { const k = take('key', 4); if (!k) return false; clip(g, k, t, { rate: rnd(0.96, 1.04), gain: LV.key }); },
-    count(g, t) { const k = take('count', 3); if (!k) return false; clip(g, k, t, { rate: rnd(0.97, 1.03), gain: LV.count }); },
+    key(g, t) { const k = take('key', 4); if (!k) return false; clip(g, k, t + rnd(0, 0.025), { rate: rnd(0.96, 1.04), gain: LV.key * rnd(0.7, 1.05) }); }, // fingers are never on the frame grid
+    // a number rolling up: the freewheel coasts and slows, its last click on the moment the number settles (o.dur)
+    roll(g, t, o) {
+      const k = take('roll', 3); if (!k) return false;
+      const len = BANK[k].duration, d = Math.max(0.5, o.dur || 1.2), off = Math.max(0, len - d);
+      clip(g, k, t + Math.max(0, d - len), { off, fadeIn: 0.06, gain: LV.roll * lv(o) * norm('roll', k) });
+    },
+    // the number settles: one counter click
+    count(g, t, o) { const k = take('count', 3); if (!k) return false; clip(g, k, t, { rate: rnd(0.97, 1.03), gain: LV.count * lv(o) }); },
     stamp(g, t) { if (!has('stamp')) return false; clip(g, 'stamp', t, { gain: LV.stamp }); },
     chime(g, t, o) { // the glass, tapped twice: up a tone for O, down a tone for X
       if (!has('glass')) return false;
@@ -407,12 +460,12 @@
     };
   });
 
-  const GAP = { tick: 0.045, count: 0.07, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, turn: 0.25, pen: 0.2, chart: 0.2, tap: 0.04, click: 0.05, stamp: 0.3,
+  const GAP = { tick: 0.045, count: 0.2, roll: 0.5, spread: 0.3, key: 0.03, boom: 3.2, shimmer: 0.6, whoosh: 0.25, turn: 0.25, pen: 0.2, chart: 0.2, tap: 0.04, click: 0.05, stamp: 0.3,
     bloom: 2, act: 1.5, paper: 0.15, pop: 0.07, send: 0.6, plot: 0.6, write: 0.15, place: 0.08, photo: 0.2, device: 0.2, map: 0.5, mark: 0.2, bar: 0.1,
     check: 0.08, flip: 0.3, dots: 0.3 };
   // small motion sounds step aside for the big ones and never pile up on each other
   const MAJOR = { turn: 1, whoosh: 1, act: 1, stamp: 1, bloom: 1, send: 1, boom: 1, plot: 1 };
-  const MINOR = { write: 1, place: 1, photo: 1, device: 1, map: 1, mark: 1, bar: 1, chart: 1, flip: 1, dots: 1 };
+  const MINOR = { write: 1, place: 1, spread: 1, photo: 1, device: 1, map: 1, mark: 1, bar: 1, chart: 1, flip: 1, dots: 1 };
 
   /* ---------- live context ---------- */
   let ctx = null, g = null, lastMajor = -9, lastMinor = -9;
