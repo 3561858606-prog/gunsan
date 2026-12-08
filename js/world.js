@@ -181,7 +181,7 @@
       ctx2.globalCompositeOperation = 'source-over';
     }
   }
-  function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
+  function schedule() { if (!raf) raf = window.G.frame(frame); }
 
   /* ---------- public API ---------- */
   const World = {
@@ -266,14 +266,14 @@
         }
         x.globalCompositeOperation = 'source-over';
       }
-      if (rain > 0.01 || rainT > 0 || fw || parts.length) raf2 = requestAnimationFrame(loop); else { x.clearRect(0, 0, W, H); last = 0; }
+      if (rain > 0.01 || rainT > 0 || fw || parts.length) raf2 = window.G.frame(loop); else { x.clearRect(0, 0, W, H); last = 0; }
     }
     return {
       init(cv) { c = cv; x = c.getContext('2d'); },
       set(spec, instant) {
         rainT = spec.rain || 0; if (instant) rain = rainT; if (window.Sound) { Sound.ambience('rain', rainT, instant); Sound.ambience('market', spec.market || 0, instant); }
         fw = !!spec.fw; if (fw && !parts.length) nextBurst = 0;
-        if (!raf2 && (rainT > 0 || fw || rain > 0.01)) raf2 = requestAnimationFrame(loop);
+        if (!raf2 && (rainT > 0 || fw || rain > 0.01)) raf2 = window.G.frame(loop);
       },
     };
   })();

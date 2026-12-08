@@ -351,7 +351,7 @@
       tl.fromTo(calls, { autoAlpha: 0, y: 70, rotation: 5 }, { autoAlpha: 1, y: 0, rotation: 2, duration: 1.0, ease: 'expo.out' }, '<+=0.3'); tl.call(G.Sound_at('paper', { level: 0.7 }), null, '<'); tl.mark();
     },
     mark(i) { this.ticks.forEach((t, j) => { t.style.background = j === i ? '#E2A93B' : '#0E1C26'; t.style.borderColor = j === i ? '#E2A93B' : '#ECE7DC'; }); },
-    stopSeg() { if (this.pending) { this.v.removeEventListener('loadedmetadata', this.pending); this.pending = null; } if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; (this.fbT || []).forEach(clearTimeout); this.fbT = []; },
+    stopSeg() { if (this.pending) { this.v.removeEventListener('loadedmetadata', this.pending); this.pending = null; } if (this.raf) window.G.cancelFrame(this.raf); this.raf = 0; (this.fbT || []).forEach(clearTimeout); this.fbT = []; },
     seg(a, b, inst) {
       const v = this.v; this.stopSeg();
       if (this.fb) { // still-image fallback, paced like the recording
@@ -364,8 +364,8 @@
       const go = () => {
         if (inst) { v.currentTime = b; v.pause(); return; }
         v.currentTime = a; const p = v.play(); if (p && p.catch) p.catch(() => {});
-        const loop = () => { if (v.currentTime >= b - 0.04) { v.pause(); this.raf = 0; return; } this.raf = requestAnimationFrame(loop); };
-        this.raf = requestAnimationFrame(loop);
+        const loop = () => { if (v.currentTime >= b - 0.04) { v.pause(); this.raf = 0; return; } this.raf = window.G.frame(loop); };
+        this.raf = window.G.frame(loop);
       };
       if (v.readyState >= 1) go(); else { this.pending = go; v.addEventListener('loadedmetadata', go, { once: true }); }
       const idx = STEPS.findIndex(s => Math.abs(s.t - b) < 0.6); this.mark(idx);

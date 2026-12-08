@@ -524,10 +524,44 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 
   /* ---------------- presenter link ---------------- */
+  // One shared frame queue for canvas and video. The presenter can clock it
+  // when the browser suspends animation frames in a covered audience window.
+  const frames = new Map();
+  let serial = 0, pending = false, lastNative = 0;
+  function flushFrames(now) {
+    for (const [id, fn] of Array.from(frames)) {
+      if (frames.delete(id)) fn(now);
+    }
+  }
+  function nativeFrame(now) {
+    pending = false;
+    lastNative = performance.now();
+    flushFrames(now);
+  }
+  G.frame = fn => {
+    frames.set(++serial, fn);
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(nativeFrame);
+    }
+    return serial;
+  };
+  G.cancelFrame = id => frames.delete(id);
+  function presenterFrame() {
+    const now = performance.now();
+    if (!pending) {
+      lastNative = now;
+      pending = true;
+      requestAnimationFrame(nativeFrame);
+    } else if (now - lastNative > 100) {
+      gsap.ticker.tick();
+      flushFrames(now);
+    }
+  }
   const Presenter = {
     win: null, start: 0,
     open() {
-      const w = window.open('presenter.html', 'gcp-presenter', 'width=1400,height=860');
+      const w = window.open('presenter.html?v=20261209v8', 'gcp-presenter', 'width=1400,height=860');
       if (!w) { toast('팝업이 차단되었습니다 · 브라우저에서 팝업을 허용해 주세요', 3000); return; }
       this.win = w; setTimeout(() => this.send(), 600);
     },
@@ -539,8 +573,10 @@
   window.addEventListener('message', e => {
     if (!Presenter.win || e.source !== Presenter.win || (location.protocol !== 'file:' && e.origin !== location.origin)) return;
     const m = e.data || {};
+    if (m.type === 'frame') { presenterFrame(); return; }
     if (m.type === 'hello') { Presenter.win = e.source; Presenter.send(); }
     else if (m.type === 'cmd') {
+      if (window.Sound && Sound.on && !Sound.ready) Sound.unlock();
       if (m.cmd === 'next') next(); else if (m.cmd === 'prev') prev();
       else if (m.cmd === 'go') go(m.i, m.beat || 0, { instant: true });
       else if (m.cmd === 'black') Overlay.toggle('black');

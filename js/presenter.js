@@ -79,6 +79,15 @@
   });
   // keep the link alive (the main window answers every hello with its state)
   const hello = () => send({ type: 'hello' });
+  let lastPulse = 0;
+  function pulse(now) {
+    if (now - lastPulse >= 30 && main()) {
+      lastPulse = now;
+      send({ type: 'frame' });
+    }
+    requestAnimationFrame(pulse);
+  }
+  requestAnimationFrame(pulse);
   hello(); setInterval(hello, 2000); setInterval(tick, 250);
 
   $('bNext').onclick = () => cmd('next');
