@@ -14,11 +14,11 @@
     build(el, tl) {
       U.kicker(el, 'Ⅳ', '성찰 — 무엇을 남겼나');
       const list = at('div', 96, 190, 760, { style: { color: PAPER } });
-      const items = [['시장 인터뷰', '상인·주민 10명 + 청년 2명'], ['상품권 결제', '10만 원 구매 · 가맹점 3곳'], ['카드뉴스', '6건 (보고서 기준)'], ['검색 사이트', '정리된 가맹점 정보 19,035건'], ['사용자 인터뷰', '10명'], ['‘정보가 달라요’', '오류 제보 기능'], ['시민제안', '3건'], ['새 주소 공개', '검색 최적화 · Google 수록 신청 (대기)']];
+      const items = [['시장 인터뷰', '상인·주민 10명 + 청년 2명'], ['상품권 결제', '10만 원 구매 · 가맹점 3곳'], ['카드뉴스', '6건 · 조회 2,554회'], ['검색 사이트', '정리된 가맹점 정보 19,035건'], ['사용자 인터뷰', '10명 · 수정 요청 5건'], ['‘정보가 달라요’', '오류 제보 기능'], ['새 주소 공개', '12. 7. · 검색 최적화 · Google 수록 신청'], ['시민제안', '세 가지 제안 · 12. 8. 군산 시민광장 제출']];
       list.appendChild(h('div.lab', { text: '만든 것', style: { marginBottom: 14 } }));
       items.forEach(([a, b]) => list.appendChild(h('div', { style: { display: 'grid', gridTemplateColumns: '44px 260px 1fr', alignItems: 'center', minHeight: 76, borderTop: '1px solid rgba(236,231,220,.2)' } }, h('span', { text: '✓', style: { color: TEALL, font: '700 26px/1 var(--sans)' } }), h('span', { text: a, style: { font: '600 29px/1.3 var(--sans)' } }), h('span', { text: b, style: { font: '400 24px/1.35 var(--sans)', color: '#C9CDD0' } }))));
       el.appendChild(list);
-      const lv = [['산출물', '있음', 'done'], ['이용자 반응', '10명 · 정성', 'done'], ['제도 제안', '제출 (보고서 기재)', 'rep'], ['공공기관 결정', '확인 중', 'wait'], ['장기 효과', '측정하지 못함', 'none']];
+      const lv = [['산출물', '있음', 'done'], ['이용자 반응', '10명 · 정성', 'done'], ['제도 제안', '제출 · 12. 8.', 'done'], ['공공기관 답변', '확인 전', 'wait'], ['장기 효과', '측정하지 못함', 'none']];
       const steps = lv.map((l, i) => { const s = ST[i]; const e = at('div', s.x + 12, s.y - 104, 176, { style: { color: PAPER } }, h('div', { text: l[0], style: { font: '600 25px/1.25 var(--sans)', letterSpacing: '-.02em', wordBreak: 'keep-all' } }), h('div', { style: { marginTop: 12 } }, U.tag(l[2], l[1]))); e.querySelector('.tag').style.cssText += ';font-size:16px;height:34px;padding:0 10px;white-space:normal'; el.appendChild(e); return e; });
       const q = at('div', 860, 170, 960, { style: { color: PAPER } }, h('div.lab', '어디까지 말할 수 있나'), h('div.body-s', { text: '증거가 있는 곳까지만 불을 켭니다.', style: { color: '#C9CDD0', marginTop: 10 } }));
       el.appendChild(q);
@@ -53,7 +53,7 @@
       const lead2 = at('div.body', 96, 560, 1728, { text: '같은 일상의 문제였다.', style: { color: '#C9CDD0' } });
       el.append(lead, ws, lead2);
       const quote = U.head('h-l', 96, 300, 1728, '부족한 것은 매력이 아니라\n청년이 머물고 다시 찾을 이유,\n그리고 _정확한 정보_였다.', { color: PAPER, fontWeight: 500 });
-      const qs = at('div.src', 96, 690, 1000, { text: '보고서 16쪽 「활동 소감」 원문' });
+      const qs = at('div.src', 96, 690, 1000, { text: '보고서 17쪽 「활동 소감」 원문' });
       const rel = at('div', 96, 800, 1728, { style: { color: PAPER } }, h('div', { html: '수도권에 사는 대학생도 <b style="color:#E2A93B">관계인구</b>로서, 작지만 실제적인 변화를 만들 수 있다.', style: { font: '500 34px/1.5 var(--sans)', letterSpacing: '-.02em' } }), h('div.src', { text: '보고서 17쪽', style: { marginTop: 10 } }));
       el.append(quote, qs, rel);
       gsap.set([qs, rel], { autoAlpha: 0 }); gsap.set(quote.querySelectorAll('.wi'), { yPercent: 112 });
@@ -109,10 +109,10 @@
       const tabs = at('div', 96, 140, 1728, { style: { display: 'flex', gap: 12, pointerEvents: 'auto' } });
       const body = at('div', 96, 220, 1728, { style: { height: 800, overflow: 'auto', color: PAPER, pointerEvents: 'auto' } });
       const panes = {
-        '보고서 19쪽': () => {
+        '12. 6. 단계 보고서': () => {
           const g = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 14 } });
           for (let p = 1; p <= 19; p++) g.appendChild(h('div.hit', { onclick: () => G.Viewer.openPage(p), style: { background: '#fff', padding: 4 } }, img('media/report/p' + p + '.webp', { style: 'width:100%;display:block' }), h('div', { text: p + '쪽', style: { font: '500 14px/1.6 var(--mono)', color: '#15181B', textAlign: 'center' } })));
-          return h('div', g, h('div.src', { text: '단계 보고서(2026. 12. 6.) 19쪽 · 개인정보 비공개 · 클릭하면 크게', style: { marginTop: 18 } }));
+          return h('div', g, h('div.src', { text: '12. 6. 이전 자료 · 개인정보 제외 · 발표 수치와 쪽수는 12. 8. 최종 보고서 기준', style: { marginTop: 18 } }));
         },
         '시청 원본 화면': () => {
           const caps = { C1: '첫 화면 · 번호 25176부터', C2: '㈜이성당 검색 · 2건', C3: '가족에게주는김 검색', C4: '마지막 2,518쪽' };

@@ -428,6 +428,16 @@
   }
   const Viewer = {
     page: 1, list: null,
+    openSummary(b) {
+      this.list = [];
+      const v = $('#viewer');
+      v.replaceChildren(h('div', { style: { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'min(84vw,900px)', color: '#ECE7DC', maxHeight: '80vh', overflow: 'auto' } },
+        h('div', { text: '2026. 12. 8. 최종 보고서 기준 · 발표 요약', style: { fontSize: 'clamp(16px,2vw,24px)', color: '#E2A93B' } }),
+        h('div', { text: b.ko, style: { fontSize: 'clamp(20px,3vw,36px)', lineHeight: 1.55, margin: '4vh 0', wordBreak: 'keep-all' } }),
+        h('div', { text: '출처 · ' + b.src, style: { fontSize: 'clamp(14px,1.7vw,20px)' } })),
+        h('div.cap', '원문은 개인정보 보호를 위해 비공개 · ESC 닫기'));
+      v.classList.add('on');
+    },
     openPage(p) { this.list = null; this.page = Math.max(1, Math.min(19, +p || 1)); this.show(); },
     openImg(src, cap) { this.list = [{ src, cap }]; this.page = 0; this.show(); },
     show() {
@@ -519,7 +529,7 @@
     addEventListener('keydown', onKey);
     addEventListener('mousemove', poke);
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.hit,.btn')) snd('tap'); }, true);
-    $('#hudSrc').addEventListener('click', e => { const p = e.currentTarget.dataset.page; if (p) Viewer.openPage(p); });
+    $('#hudSrc').addEventListener('click', e => { const p = e.currentTarget.dataset.page; if (p) Viewer.openSummary(D.sc.beats[D.beat]); });
     $('#viewer').addEventListener('click', () => Overlay.toggle('viewer', false));
     $('#black').addEventListener('click', () => Overlay.toggle('black', false));
     // clicks on stage blank area never advance (avoid accidental skips)
